@@ -1,0 +1,324 @@
+# Migration plan
+
+Rearchitecture of `my-js`: from a Jekyll + gulp 3 site with ES5 scripts to a monorepo with a
+TypeScript library (ES5 output, IE10+) and a Starlight docs site.
+
+This file is the working checklist. Run `npm run status` for a live count of what is left.
+
+- **Branch:** all of this lives on `rearchitect`. `master` is still the old Jekyll site and stays the
+  production deploy until this branch is merged.
+- **Old code:** moved, not deleted, into `legacy/` so you can port from it. `legacy/` is deleted at cutover.
+
+## Where things stand
+
+**Done and verified** (`npm run check` and `npm run build` both pass from a clean checkout):
+
+- Monorepo, workspaces, toolchain: typecheck, lint, tests, ES5 build, output verification, smoke test.
+- Core helpers split out of `globals.js` into modules: the 15 needed by Modal (see
+  [Core helpers](#core-helpers)).
+- **Modal ported end to end as the reference example**: TypeScript class, SCSS, unit tests, a smoke
+  scenario against the built bundle, a docs page with a live demo, and a generated API page.
+- Docs site (Starlight + TypeDoc) building, with the built library served to the demos.
+
+**Not done:**
+
+- 6 of 7 components (ajax, animate, breakpoints, carousel, select, tooltip) and 12 of 23 `ML.El` helpers.
+- The two new components (input, radiocheck): need a spec, see [New components](#new-components).
+- Docs pages for the other components.
+- Cutover (redirects, Netlify settings, branch cleanup).
+
+**Not verified:** nothing here has run in a real IE10. See [Testing in IE10](#testing-in-ie10).
+
+## Layout
+
+```
+package.json, netlify.toml, .nvmrc     workspaces root; Netlify builds `npm run build`
+packages/myjs/                         the library, @mikewgd/myjs (private for now)
+  src/core/{utils,dom}/                helpers from globals.js, one concern per file
+  src/components/<name>/               index.ts, <name>.ts, global.ts, <name>.scss
+  src/global/{install,compat}.ts       the `window.ML` shim for classic <script> builds
+  src/index.ts                         ESM entry: one line per component
+  scripts/                             build.mjs, smoke.mjs, port-status.mjs
+  test/                                vitest (jsdom), mirrors src/
+apps/docs/                             Starlight site
+  src/content/docs/components/*.mdx    one page per component
+  src/demos/<name>.{html,js}           demo source, both run AND shown on the page
+  src/styles/demo.css                  all demo theming (the library ships structure only)
+  integrations/myjs-assets.mjs         serves/copies packages/myjs/dist at /myjs/{js,css}
+legacy/                                the old site, for reference; deleted at cutover
+```
+
+Build output goes to `packages/myjs/dist/` (`types/`, `esm/`, `global/`, `css/`, `manifest.json`),
+all gitignored.
+
+## Commands
+
+Run from the repo root.
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | rebuild the library on change and run the docs dev server |
+| `npm run check` | typecheck, lint, tests, library build, ES5 check + smoke test. Run before committing |
+| `npm run build` | library, then docs site (`apps/docs/dist`) |
+| `npm run status` | what is left to port, from `legacy/` vs `src/` |
+| `npm run test:watch -w @mikewgd/myjs` | vitest in watch mode |
+
+## Decisions, and why
+
+1. **Monorepo, same repo, branch.** One repo so demos always run the current code; a branch so `master`
+   keeps working. GitHub repo renames redirect, so a rename can happen at cutover.
+2. **TypeScript only checks types; Babel produces the ES5.** `target: ES5` was removed in TypeScript 7
+   (`error TS5108`) and is deprecated in 6.0 (needs `ignoreDeprecations`). So `tsc` runs with
+   `target: ES2015` and emits only `.d.ts` files, and Babel (`@babel/preset-env`, targets from
+   `browserslist`) lowers syntax. This was checked against the real packages, not assumed.
+3. **TypeScript is pinned to `~6.0.3`.** As of 2026-11-17, `typescript-eslint` (`<6.1.0`) and TypeDoc
+   (up to `6.0.x`) cannot use TypeScript 7. Revisit when they do; nothing in our config depends on the
+   removed option, so the move should be a version bump (untested).
+4. **Syntax is free, runtime APIs are not.** Write ES2015+ (classes, arrows, `let`/`const`, template
+   strings, `for...of` and spread on arrays); Babel lowers it. The API surface is ES5 + DOM
+   (`lib` in `tsconfig.json`), so `Promise`, `Map`, `Object.assign`, `Array.from` etc. are compile errors.
+5. **The global `ML` is a build artifact, not how source is written.** Source is ES modules. Each
+   component has a 3-line `global.ts` that calls `installGlobals({ Name })`. The build finds them, so
+   adding a component never touches the build.
+6. **Polyfills are internal ponyfills, not patches of `window`.** E.g. `customEventTrigger` feature-detects
+   `CustomEvent` instead of replacing it. `src/core` must not assign to `window` at import time
+   (a test enforces it).
+7. **Port 1:1 first.** Keep old function names and behavior while porting. Renaming and fixing come after,
+   recorded in [Known quirks](#known-quirks-backlog). The compat layer makes later renames safe.
+8. **Old bundle file names are kept** (`ajax`, `animate`, `breakpoints`, `carousel`, `modal`, `select`,
+   `tooltip`) so existing `<script src=".../modal.js">` tags keep working.
+9. **Docs: Starlight + TypeDoc, no CMS.** Pages are MDX in the repo. Netlify CMS only edited Jekyll
+   front matter, so it goes away.
+10. **npm publish is a later step.** `@mikewgd/myjs` is `private` but already has `exports`, `types` and
+    `files`, so publishing is a small change later. See [Later](#later).
+
+## Porting a component
+
+`src/components/modal/` is the reference. For component `<name>` (use the old bundle name from decision 8):
+
+1. **Read the legacy file** in `legacy/_source/js/raw/`. Note its public API, its events, and anything
+   it does at load time.
+2. **Create `src/components/<name>/<name>.ts`.** A class with typed options. Move closure state into
+   private fields. Bind handlers as arrow-function properties (one stable reference each) so
+   `removeEvt` works. Turn the JSDoc into TSDoc: `@param name - text`, no `{Type}`; `@example`
+   titles must be plain text (TypeDoc warns on backticks in the first line).
+3. **Add `index.ts`** (re-export the class and its option/event types) and **`global.ts`**
+   (`installGlobals({ Name })`). If the legacy file ran something at load time (`ML.Dropdown()`,
+   `ML.Breakpoints()`), do it in `global.ts`, **never** at import time in `<name>.ts`.
+4. **Add one line to `src/index.ts`.**
+5. **Port its CSS** from `legacy/_source/scss/scripts/_<name>.scss` to `<name>.scss` next to the code.
+   Structure only: positioning, show/hide. The old `main/scripts/_<name>.scss` is demo skin and goes
+   into `apps/docs/src/styles/demo.css`.
+6. **Port any `ML.El.*` helper it needs** into `src/core` (see below), and add it to
+   `src/global/compat.ts`.
+7. **Write tests** in `test/components/<name>.test.ts`. Pin legacy behavior first, including quirks,
+   with a comment. `test/architecture.test.ts` fails if `index.ts`, `global.ts`, the
+   `src/index.ts` export or the docs page (`apps/docs/src/content/docs/components/<name>.mdx`) is
+   missing. The docs page is required as soon as the folder exists, so add a stub early and flesh it
+   out in step 9.
+8. **Add a smoke scenario** for it in `scripts/smoke.mjs`. It runs against the built, minified
+   bundles, which is what actually ships.
+9. **Docs:** see [Docs migration](#docs-migration).
+10. **Done when:** `npm run check` passes, `npm run status` shows `[x]`, the docs page works.
+
+Suggested order, easiest first: `ajax` → `animate` → `breakpoints` → `select` → `tooltip` → `carousel`.
+
+Things seen in the legacy code to plan for:
+
+- `breakpoints` (`bpEvent.js`) and `select` (`ML.Dropdown`) initialize themselves at the bottom of the file.
+- `carousel` is by far the largest (769 lines).
+- Components that scan the page in `init()` (like Modal) can only be initialized once per docs page.
+
+## Core helpers
+
+Ported helpers live in `src/core/` and are exported from `src/core/index.ts`. Port the rest as
+components need them. `npm run status` lists what is missing.
+
+| Legacy | Suggested file | Notes |
+| --- | --- | --- |
+| `ML.isUndef` `isString` | `utils/types.ts` | done |
+| `ML.isBool` `isNum` | `utils/types.ts` | `isBool` needs `bool` |
+| `ML.bool` | `utils/convert.ts` | |
+| `ML.nodeArr` | `utils/array.ts` | done |
+| `ML.parObj` | `utils/parse.ts` | done |
+| `ML.urlParams` | `utils/url.ts` | |
+| `ML.extend` | `utils/object.ts` | |
+| `ML.windowDimen` | `dom/geometry.ts` | |
+| `El.$q` `$qAll` | `dom/query.ts` | done |
+| `El.findParent` | `dom/query.ts` | |
+| `El.hasClass` `addClass` `removeClass` | `dom/classes.ts` | done |
+| `El.toggleClass` | `dom/classes.ts` | see note 1 |
+| `El.evt` `removeEvt` `customEventTrigger` `clicked` `Events` | `dom/events.ts` | done |
+| `El.isBound` | `dom/events.ts` | see note 2 |
+| `El.create` | `dom/elements.ts` | done |
+| `El.clean` | `dom/elements.ts` | |
+| `El.data` | `dom/attributes.ts` | done |
+| `El.getAttr` | `dom/attributes.ts` | see note 3 |
+| `El.cssTransition` `cssTransform` `getStyle` `setStyles` | `dom/styles.ts` | |
+| `El.position` `dimens` `collides` | `dom/geometry.ts` | |
+
+1. `classList.toggle(name, force)`: IE10/11 ignore the second argument. Implement it with `hasClass` +
+   `addClass`/`removeClass`. (The lint rule blocks the two-argument call.) The legacy code uses the
+   two-argument form.
+2. `isBound` compares against `Function.name`, which IE does not support, and the legacy `removeEvt`
+   never removed registry entries, so it could report removed listeners as bound. The port's `removeEvt`
+   now keeps `Events` accurate.
+3. Legacy `getAttr(el, 'style')` returns the style object while everything else returns a string. Give
+   it a separate function or overloads instead of a union return.
+
+## New components
+
+`input` and `radiocheck` were empty files on `master`, and their old pages are CSS-only ("No JS needed").
+The IE6/7 versions exist only on the `ie67` branch (166 and 266 lines) and are not worth porting.
+
+You chose to build new TypeScript components for these, but **the spec is still open**: what should
+they do? Some starting points to react to: a custom checkbox/radio group with proper keyboard and ARIA
+behavior, a toggle switch, "select all" for a checkbox group, a clearable or masked text input.
+Native `placeholder` works in IE10, so a placeholder polyfill has no remaining purpose.
+
+Once decided, they follow the same recipe as any other component.
+
+## Docs migration
+
+Each old post in `legacy/_posts/` becomes `apps/docs/src/content/docs/components/<name>.mdx`.
+Use `components/modal.mdx` and `src/demos/modal.*` as the template.
+
+| Old front matter | New home |
+| --- | --- |
+| `title`, `description` | MDX frontmatter |
+| `notes` | a "Notes" section in the MDX |
+| `examples` (escaped one-line string) | `src/demos/<name>.html`, rendered by `<Demo>` |
+| `script` (inline `<script>` block) | `src/demos/<name>.js`, without the `<script>` tags |
+| `docs: ML.X.html` | link to `/api/classes/<x>/` (generated by TypeDoc) |
+| `scriptFile` | not needed: every page loads `ml.js` and `myjs.css` |
+| `assets/img/carousel-imgs/x.jpg` | `/img/carousel/x.jpg` (already copied to `public/`) |
+
+- The API reference is regenerated on every docs build from the TSDoc in `src/index.ts`'s exports.
+  Nothing to write by hand.
+- Demo-only CSS goes in `src/styles/demo.css`, scoped under `.demo-stage` and themed with Starlight
+  variables so it follows light and dark mode.
+- Every docs build prints two warnings from Starlight/Astro (no optional `i18n` collection, no
+  optional custom 404 entry). The build succeeds. I did not check whether a fresh Starlight template
+  prints the same.
+
+## IE10: rules and their limits
+
+What is enforced, and where it stops:
+
+| Layer | Catches | Does **not** catch |
+| --- | --- | --- |
+| `tsconfig` `lib: ES5 + DOM` | JS built-ins newer than ES5 (`Object.assign`, `Array.from`, `Promise`, `Symbol`...) | DOM APIs: `lib.dom` allows everything |
+| `eslint-plugin-compat` | missing Web **globals**: `Promise`, `fetch`, `Map`... | methods on DOM objects, e.g. `el.closest()` (verified: it does not flag it) |
+| explicit lint rules (`eslint.config.js`) | `#private`, `closest`, `matches`, `dataset`, `append`, `prepend`, `replaceWith`, `classList.toggle(x, bool)` | anything not on the list |
+| `es-check es5` + `--checkFeatures` | ES2015+ **syntax** in the output; some built-ins | partial: on a probe it missed `Object.assign` and `Array.from` |
+
+When you hit another IE10 gap, add it to the explicit rules in `packages/myjs/eslint.config.js`.
+
+Other things to avoid, from what IE10 lacks: `Element.remove()`, `NodeList.forEach`, `new Event()`,
+`Function.name`, `Number.isNaN` and other ES2015 statics. Prefer `parentNode.removeChild`, an index loop
+over `nodeArr(...)`, `document.createEvent`, and plain checks.
+
+## Testing in IE10
+
+The unit tests run in jsdom, and the smoke test loads the built bundles in jsdom. **jsdom is not IE.**
+They prove logic and wiring, not browser compatibility. The one IE-specific path covered is the
+`CustomEvent` fallback (a test makes jsdom look like IE).
+
+Options for real coverage, none set up yet:
+
+- A hosted device cloud, if one still offers IE10 images (check before relying on it).
+- A local Windows VM with IE10.
+- A static ES5-only page that loads `dist/global/ml.min.js` plus a demo, opened by hand before releases.
+
+Until then, treat "IE10 support" as "designed for it and statically checked", not "tested".
+
+## Known quirks backlog
+
+Found while reading the legacy code or porting Modal. **Kept as-is on purpose** unless marked
+"fixed", per decision 7. Pin them with a test, then fix deliberately.
+
+**Modal**
+
+- `init()` calls `destroy()` first, so `modal.destroyed` fires on every `init()` (pinned by a test).
+- `destroy()` while a modal is open leaves `js-modal-opened` on `<html>`.
+- Clicking a child element of a `data-modal` link (a `<span>` inside the `<a>`) reads `rel` from the
+  child, finds none, and `show('')` throws on the invalid selector `#` (verified against the built
+  bundle in jsdom). `e.currentTarget` is the fix.
+- The overlay is `position: absolute; top: 0; height: 100%`, so it is anchored to the top of the page.
+  From reading the CSS, it would not cover a scrolled viewport. Not verified in a browser.
+  `position: fixed` would fix it.
+- `show()` before `init()`, `hide()` before `init()`: legacy threw a `TypeError` in both. Now `show`
+  throws a clear error and `hide` is a no-op. **(changed)**
+
+**Core**
+
+- `$qAll` documented that it throws; it never could. **(docs fixed, behavior kept)**
+- `removeEvt` never updated the `Events` registry and ignored `capture`. **(fixed)**
+- `create` compared `[attr] === 'class'` (an array against a string, never true). Harmless, since
+  `setAttribute('class')` works in IE10. The port uses `className`. **(fixed)**
+- `clicked` handled `window.event` and `srcElement` for IE8 and below. **(dropped, dead code on IE10+)**
+- `CustomEvent` was polyfilled by overwriting `window.CustomEvent` at load. **(replaced with a ponyfill)**
+- `isUndef` also returns `true` for `false`. Kept; the name is misleading.
+
+**CSS**
+
+- The old library CSS never defined `.hidden`, but `modal.js` adds it to the overlay. Only the demo
+  site's `main.css` defined it, so using the library CSS alone, the overlay never hid.
+  `modal.scss` now defines it. **(fixed)**
+
+**Build size**
+
+- `src/global/compat.ts` references every ported core helper, so every classic-script bundle contains
+  the whole of core (the old build also put all of `globals.js` in every bundle). The ESM build is
+  tree-shaken. This is fine while core is small. Revisit before the custom-bundle tool.
+
+## Cutover checklist
+
+Do these when the branch is ready to replace `master`.
+
+- [ ] Compare every demo against the live old site (https://myjs.mikewgd.com) side by side.
+- [ ] Redirects in `netlify.toml` (old Jekyll URLs; each exists with and without `.html`):
+
+  | Old | New |
+  | --- | --- |
+  | `/ajax` `/animate` `/breakpoints` `/carousel` `/modal` `/tooltip` | `/components/<name>/` |
+  | `/custom-select-menu` | `/components/select/` |
+  | `/custom-radio-buttons-checkboxes`, `/placeholder-polyfill` | decide after [New components](#new-components) |
+  | `/docs/ML.<X>.html` (`Breakpoints`, `Dropdown`, `Ajax`, `Modal`, `Animate`, `Tooltip`, `Carousel`) | `/api/classes/<x>/` |
+  | `/docs/`, `/docs/index.html` | `/api/readme/` |
+
+- [ ] Netlify: confirm production branch is `master`; enable branch deploys for `rearchitect` to get a
+      preview URL first; the build command and publish dir come from `netlify.toml`.
+- [ ] Netlify: turn off Identity and Git Gateway (only the CMS used them). Dashboard setting.
+- [ ] `ie67`: `git tag ie67-final origin/ie67 && git push origin ie67-final`, then
+      `git push origin --delete ie67`. You approved this; do it only at cutover. The tag keeps every commit.
+      Its separate Netlify site (`ie67.myjs.mikewgd.com`, if it exists) is in the dashboard.
+- [ ] The 8 `dependabot/*` branches on origin: delete (you approved). They target the old `package.json`.
+- [ ] Delete `legacy/`.
+- [ ] Update the GitHub repo description. The old README linked to the `ie67` branch; the new one does not.
+- [ ] Re-read `CLAUDE.md` and this file; remove what is finished.
+- [ ] Merge `rearchitect` into `master`.
+
+## Later
+
+- **CI.** A GitHub Actions workflow running `npm run check` on pull requests. Not added yet.
+- **npm publish.** Pick the scope and name and check they are free; remove `"private": true`; add
+  `license`, `repository`, `homepage`; decide a versioning and changelog policy; test the package with
+  `npm pack` and an install into a scratch project (check that every `exports` path resolves).
+  jsDelivr will then serve the global builds for `<script>` tags straight from npm.
+- **Custom-bundle tool.** `dist/manifest.json` already lists, per component, the files, sizes and the
+  core modules it pulls in. A CLI (`myjs build carousel tooltip`) is the natural first version, built on
+  the same Rollup pipeline. A web UI needs a server function (Rollup + Babel is heavy for one) or a
+  different output shape: a shared core chunk plus per-component chunks designed to be concatenated,
+  instead of self-contained scripts. If a component ever imports another component, add a `requires`
+  field to the manifest.
+- **Real-browser tests** (Playwright) for behavior jsdom can't judge: layout, positioning, scrolling.
+- **Renames and fixes** from the quirks backlog, after the port.
+
+## Open questions
+
+1. What should `input` and `radiocheck` do? ([New components](#new-components))
+2. Package scope and name: `@mikewgd/myjs` is a placeholder.
+3. License: the old repo had none.
+4. What to do with the `custom-radio-buttons-checkboxes` and `placeholder-polyfill` docs pages (depends on 1).
+5. Is a real IE10 test setup worth it, and which one? ([Testing in IE10](#testing-in-ie10))

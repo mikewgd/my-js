@@ -1,0 +1,100 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## State of the repo
+
+This is the `rearchitect` branch: a monorepo rewrite of an older Jekyll + gulp site. **`master` is still
+the old live site.** The old code was moved to `legacy/` (read-only reference, deleted at cutover) and is
+being ported component by component. `MIGRATION.md` is the source of truth for the plan, the checklist,
+the decisions and the known-quirks backlog; read it before changing the architecture. `npm run status`
+prints what is left to port.
+
+## Commands (repo root; Node >= 22.23.4)
+
+```
+npm install
+npm run dev          # library rebuild-on-change + docs dev server (concurrently)
+npm run check        # typecheck, lint, tests, build:lib, then verify (ES5 check + smoke). Run before committing
+npm run build        # library, then docs (apps/docs/dist). Library must build first
+npm run status       # legacy vs ported progress
+```
+
+One test file, or tests matching a name, from the repo root:
+
+```
+npm run test -w @mikewgd/myjs -- test/components/modal.test.ts
+npm run test -w @mikewgd/myjs -- test/components/modal.test.ts -t "destroy"
+```
+
+## Architecture
+
+npm workspaces: `packages/myjs` (library `@mikewgd/myjs`, private for now) and `apps/docs` (Starlight).
+
+### The library build is custom (`packages/myjs/scripts/build.mjs`)
+
+It is plain Node + Rollup, not a config file. Steps: `tsc` writes `.d.ts` to `dist/types`; Rollup + Babel
+produce `dist/esm` (ES5 syntax, one file per module) and `dist/global` (classic-script IIFE bundles, plain +
+`.min`); Sass + PostCSS (autoprefixer, cssnano) produce `dist/css`; `dist/manifest.json` records files,
+sizes and which core modules each component pulls in.
+
+Components are **discovered**: every `src/components/<name>/` needs `index.ts` and `global.ts`, and
+optionally `<name>.scss`. Adding a component means no build edit, but it does need one line in
+`src/index.ts` and a docs page at `apps/docs/src/content/docs/components/<name>.mdx`
+(`test/architecture.test.ts` fails otherwise). There is no per-component README by design: the guide
+is the MDX page and the API is generated from TSDoc.
+
+### Why TypeScript does not emit the JS
+
+TypeScript 7 removed `target: ES5`, and TypeScript 6 only keeps it behind a deprecation flag. So `tsc` is
+type-check + declarations only (`target: ES2015`), and **Babel** lowers syntax to ES5 using the
+`browserslist` in `packages/myjs/package.json` (`ie >= 10`). `typescript` is pinned `~6.0.3` because
+`typescript-eslint` and TypeDoc don't support 7 yet. Don't "upgrade" it without checking both.
+
+### IE10 rules
+
+Write modern syntax freely (Babel lowers it) but the **runtime API surface is ES5 + DOM**
+(`lib: ["ES5","DOM","ES2015.Iterable"]`). No `Promise`/`Map`/`Set`/`Symbol`/`Object.assign`/`Array.from`,
+no `#private` fields (they compile to `WeakMap`), no `closest`/`matches`/`dataset`/`append`/`prepend`/
+`replaceWith`, no `classList.toggle(name, force)`. Lint enforces the known ones
+(`packages/myjs/eslint.config.js`); extend that list when you find another. `eslint-plugin-compat` only
+sees globals, not DOM methods. `es-check` only checks output syntax (+ partial built-ins). **Nothing runs in
+a real IE10**; jsdom is not IE.
+
+### Source layout (`packages/myjs/src`)
+
+- `core/{utils,dom}/`: the helpers from the old `globals.js`, one concern per file, re-exported from
+  `core/index.ts`. Importing core must have **no side effects** (never assign to `window`); a test enforces it.
+  Polyfills are ponyfills (feature-detect and fall back), not patches.
+- `components/<name>/`: `<name>.ts` (class), `index.ts` (re-exports), `global.ts` (`installGlobals({ Name })`
+  for the script-tag build; anything that runs at load time goes here, never at import time), `<name>.scss`
+  (structure only).
+- `global/compat.ts`: maps old `ML.*` / `ML.El.*` names to core functions for the classic-script bundles.
+  Port a helper to core -> add it here too.
+- `components/modal/` is the reference implementation for porting.
+
+Port **1:1 first** (same names, same behavior), record oddities in the quirks backlog in `MIGRATION.md`,
+and fix them deliberately afterwards. Keep old bundle names (`ajax`, `animate`, `breakpoints`, `carousel`,
+`modal`, `select`, `tooltip`) so existing `<script src>` tags keep working.
+
+### Tests
+
+Vitest + jsdom, in `packages/myjs/test/` (mirrors `src/`, own `tsconfig.json` so tests may use modern APIs).
+`scripts/smoke.mjs` loads the **built** bundles (plain and minified) in jsdom and runs one behavior scenario
+per component, because the unit tests only exercise the TypeScript source, not Babel's output. Add a
+scenario when you port a component.
+
+### Docs site (`apps/docs`)
+
+Astro Starlight. One MDX page per component in `src/content/docs/components/`. Live demos use
+`src/components/Demo.astro` with `src/demos/<name>.{html,js}` imported via `?raw`, so the shown code is
+exactly the code that runs. The API reference is generated at build time by `starlight-typedoc` from the
+library's TSDoc into `src/content/docs/api/` (gitignored). `integrations/myjs-assets.mjs` serves
+`packages/myjs/dist` at `/myjs/js` and `/myjs/css` in dev and copies it into the build; every page loads
+`ml.js` and `myjs.css`. Library CSS is structure only; all demo theming is in `src/styles/demo.css`.
+Use TSDoc (`@param name - text`, no `{Type}`); an `@example` title line must be plain text.
+
+### Deploy
+
+`netlify.toml`: `npm run build`, publish `apps/docs/dist`. Old URLs need redirects at cutover (list in
+`MIGRATION.md`). There is no CMS and no CI yet.
