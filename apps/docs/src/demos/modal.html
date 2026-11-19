@@ -1,0 +1,35 @@
+<ul>
+  <li>
+    <a href="#" rel="demo-modal-default" data-modal="">Default settings</a>
+    <span> &ndash; using all defaults.</span>
+  </li>
+  <li>
+    <a href="#" rel="demo-modal-wide" data-modal="width:700">Set width</a>
+    <span> &ndash; max width of 700px.</span>
+  </li>
+  <li>
+    <button type="button" id="demo-modal-js">Open from JavaScript</button>
+    <span> &ndash; <code>modals.show('demo-modal-default', { width: 420 })</code></span>
+  </li>
+</ul>
+
+<div class="modal" id="demo-modal-default">
+  <div class="modal-header">
+    <h2 class="modal-header-title">Modal header</h2>
+    <a href="#" class="modal-close">&times;</a>
+  </div>
+  <div class="modal-content">
+    <h3>Hello</h3>
+    <p>Click the close link, or the dark area behind the modal, to close it.</p>
+  </div>
+</div>
+
+<div class="modal" id="demo-modal-wide">
+  <div class="modal-header">
+    <h2 class="modal-header-title">Hello! I'm a header</h2>
+    <a href="#" class="modal-close">CLOSE &times;</a>
+  </div>
+  <div class="modal-content">
+    <img style="max-width:200px;" src="/img/carousel/eagle.jpg" alt="An eagle">
+  </div>
+</div>

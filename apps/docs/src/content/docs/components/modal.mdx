@@ -1,0 +1,45 @@
+---
+title: Modal
+description: Dialogs for lightboxes, user notifications and custom content.
+---
+
+import Demo from '../../../components/Demo.astro';
+import html from '../../../demos/modal.html?raw';
+import js from '../../../demos/modal.js?raw';
+
+Dialogs for lightboxes, user notifications and custom content.
+
+- Each modal needs a unique `id`.
+- Open a modal with a `data-modal` link (its `rel` must equal the modal's `id`) or from JavaScript.
+- While a modal is open, the class `js-modal-opened` is set on `<html>`.
+- Nested modals aren't supported. Avoid placing modals inside `position: fixed` elements, and put the
+  markup at the top level of the page when you can.
+
+## Demo
+
+<Demo html={html} js={js} />
+
+## Events
+
+Fired on `document`. `event.detail.modal` is the modal element.
+
+| Event             | Fired when                |
+| ----------------- | ------------------------- |
+| `modal.opened`    | a modal is opened         |
+| `modal.closed`    | a modal is closed         |
+| `modal.destroyed` | `destroy()` runs (also on every `init()`) |
+
+```js
+document.addEventListener('modal.opened', function (event) {
+  console.log('opened modal', event.detail.modal);
+});
+```
+
+## Notes
+
+- Resizing the window can throw the centering of the modal off.
+- Clicking the overlay (the dark area behind the modal) closes the modal.
+
+## API
+
+See the generated [`Modal` class reference](/api/classes/modal/) for every method and option.

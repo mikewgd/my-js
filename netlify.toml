@@ -1,0 +1,14 @@
+[build]
+  command = "npm run build"
+  publish = "apps/docs/dist"
+
+[build.environment]
+  NODE_VERSION = "22.23.4"
+
+# Redirects for the old Jekyll URLs get added at cutover, once the matching
+# pages exist. See "Cutover checklist" in MIGRATION.md. Template:
+#
+# [[redirects]]
+#   from = "/tooltip"
+#   to = "/components/tooltip/"
+#   status = 301

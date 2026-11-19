@@ -1,0 +1,29 @@
+{
+  "name": "myjs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Monorepo: @mikewgd/myjs (vanilla TypeScript components, ES5 output, IE10+) and its documentation site.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n lib,docs -c blue,magenta \"npm run dev -w @mikewgd/myjs\" \"npm run dev -w @mikewgd/myjs-docs\"",
+    "build": "npm run build -w @mikewgd/myjs && npm run build -w @mikewgd/myjs-docs",
+    "build:lib": "npm run build -w @mikewgd/myjs",
+    "typecheck": "npm run typecheck -w @mikewgd/myjs",
+    "lint": "npm run lint -w @mikewgd/myjs",
+    "test": "npm run test -w @mikewgd/myjs",
+    "verify": "npm run verify -w @mikewgd/myjs",
+    "status": "npm run status -w @mikewgd/myjs",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build:lib && npm run verify"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7",
+    "typescript": "~6.0.3"
+  }
+}

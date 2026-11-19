@@ -1,0 +1,31 @@
+---
+title: myjs
+description: Dependency-free UI components written in TypeScript, compiled to ES5 (IE10+).
+template: splash
+hero:
+  tagline: Dependency-free UI components written in TypeScript and compiled to ES5, for browsers back to IE10.
+  actions:
+    - text: Get started
+      link: /guides/getting-started/
+      icon: right-arrow
+    - text: Try the Modal
+      link: /components/modal/
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid stagger>
+  <Card title="No dependencies" icon="puzzle">
+    Plain TypeScript over the DOM. Load one component's script, or all of them.
+  </Card>
+  <Card title="Script tag or ES modules" icon="rocket">
+    Classic `<script>` builds define a global `ML`. A bundler can import the typed ES modules instead.
+  </Card>
+  <Card title="Typed" icon="pencil">
+    Every public class and option is documented from its TypeScript source, so the API reference never drifts.
+  </Card>
+  <Card title="Live demos" icon="open-book">
+    Each component page runs the real built code, and shows the exact source it runs.
+  </Card>
+</CardGrid>

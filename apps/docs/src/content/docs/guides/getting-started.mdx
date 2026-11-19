@@ -1,0 +1,47 @@
+---
+title: Getting started
+description: Use the components with a plain script tag or as ES modules.
+---
+
+These are dependency-free UI components written in TypeScript and compiled to ES5, targeting browsers
+back to IE10. Each component ships as its own file, so load only what you use.
+
+## With a script tag
+
+Every component is a classic script that defines a global, `ML`. No bundler needed.
+
+```html
+<link rel="stylesheet" href="css/modal.css">
+<script src="js/modal.js"></script>
+<script>
+  var modals = new ML.Modal();
+  modals.init();
+</script>
+```
+
+- `js/<component>.js` / `.min.js` contains one component plus the helpers it needs.
+- `js/ml.js` / `.min.js` contains every component, and `css/myjs.css` every component's styles.
+- Several single-component scripts can be loaded on the same page; they share one `ML`.
+
+The CSS only provides structure (positioning, show/hide). Colors, borders and spacing are up to your
+page, so each demo here is styled by this site.
+
+## With a bundler
+
+The package also ships ES modules (still ES5 syntax) and TypeScript declarations:
+
+```ts
+import { Modal } from '@mikewgd/myjs';
+
+const modals = new Modal();
+modals.init();
+```
+
+:::note
+The package isn't published to npm yet. For now, build it from source in the repository
+(`npm run build:lib`) and use the files in `packages/myjs/dist`.
+:::
+
+## Browser support
+
+Targets IE10 and newer. The output is ES5.

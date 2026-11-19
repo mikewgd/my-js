@@ -1,0 +1,31 @@
+{
+  // Type-checks the library source. This config never emits JavaScript:
+  // tsc only checks types and writes .d.ts files (see tsconfig.build.json).
+  // Babel (scripts/build.mjs) down-levels the syntax to ES5, because
+  // TypeScript 7 removed `target: ES5`.
+  "compilerOptions": {
+    // Syntax level tsc assumes. Babel lowers it to ES5 for IE10.
+    "target": "ES2015",
+    // RUNTIME API surface = ES5 + DOM. Using Promise, Map, Set, Symbol,
+    // Object.assign, Array.from, etc. is a compile error on purpose: IE10 has
+    // none of them. ES2015.Iterable only adds the types needed for `for...of`
+    // and spread on arrays (Babel compiles those to plain loops).
+    "lib": ["ES5", "DOM", "ES2015.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": [],
+
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    // Babel strips types file by file, so every file must be transpilable alone.
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src"]
+}
