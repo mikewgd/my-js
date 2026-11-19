@@ -312,7 +312,10 @@ async function buildSafely(options) {
 }
 
 if (process.argv.includes('--watch')) {
-  await buildSafely({ clean: true });
+  // No clean here: `npm run dev` starts the docs server at the same time, and
+  // wiping dist/ would pull the files out from under it. Files are overwritten in
+  // place; a stale file from a removed component is cleared by the next `npm run build`.
+  await buildSafely({ clean: false });
   let timer;
   watch(srcDir, { recursive: true }, () => {
     clearTimeout(timer);

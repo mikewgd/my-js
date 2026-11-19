@@ -27,6 +27,15 @@ npm run test -w @mikewgd/myjs -- test/components/modal.test.ts
 npm run test -w @mikewgd/myjs -- test/components/modal.test.ts -t "destroy"
 ```
 
+### Running the dev servers from an agent
+
+Astro 7 detects when an agent launched it and auto-backgrounds `astro dev`: the command prints JSON and
+**exits 0 immediately**, so `npm run dev`'s `concurrently -k` then kills the library watcher. In a normal
+terminal this does not happen. From an agent, either append `--ignore-lock` to the docs script (a plain
+foreground server, untracked by `astro dev stop`) or run the two workspace `dev` scripts separately.
+A backgrounded server is stopped with `astro dev stop` (run in `apps/docs`) and its errors are in
+`apps/docs/.astro/dev.log`, not on stdout. Never leave one running on port 4321.
+
 ## Architecture
 
 npm workspaces: `packages/myjs` (library `@mikewgd/myjs`, private for now) and `apps/docs` (Starlight).

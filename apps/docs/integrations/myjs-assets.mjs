@@ -8,7 +8,9 @@
 //        repo root (which rebuilds the library on change) shows edits on reload.
 // build: they are copied into the site output.
 //
-// The library must be built first (`npm run build:lib`).
+// A production build needs the library built first (`npm run build:lib`) and fails
+// fast without it. In dev a missing dist/ only warns: `npm run dev` builds the
+// library at the same time, and files are served as soon as they exist.
 
 import { cpSync, createReadStream, existsSync, statSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
@@ -29,10 +31,14 @@ export function myjsAssets() {
   return {
     name: 'myjs-assets',
     hooks: {
-      'astro:config:setup': () => {
-        if (!existsSync(join(dist, 'manifest.json'))) {
+      'astro:config:setup': ({ command, logger }) => {
+        if (existsSync(join(dist, 'manifest.json'))) return;
+
+        if (command === 'build') {
           throw new Error('packages/myjs/dist is missing. Run `npm run build:lib` from the repo root first.');
         }
+
+        logger.warn('packages/myjs/dist is not built yet; demos will 404 until it is (`npm run dev` at the repo root builds it).');
       },
 
       'astro:server:setup': ({ server }) => {
