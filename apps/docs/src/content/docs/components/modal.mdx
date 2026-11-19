@@ -37,6 +37,12 @@ document.addEventListener('modal.opened', function (event) {
 
 ## Notes
 
+- Put the modal markup directly in `<body>`, or inside ancestors that don't create their own stacking
+  context. The overlay is added to `<body>`, so a modal inside an element with `isolation: isolate`, a
+  `transform`, `opacity` below 1 or a `z-index` is drawn **underneath** the overlay. This site wraps its
+  content in such an element, which is why the demo moves its modals to `<body>` first.
+- The overlay and modal use `z-index` 1 and 2. A site header with a higher `z-index` (this site's is 10)
+  is drawn above the overlay and isn't dimmed.
 - Resizing the window can throw the centering of the modal off.
 - Clicking the overlay (the dark area behind the modal) closes the modal.
 

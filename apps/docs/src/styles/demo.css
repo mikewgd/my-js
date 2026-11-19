@@ -16,37 +16,55 @@
   padding-left: 1.25rem;
 }
 
-/* Modal */
-.demo-stage .modal {
+/*
+ * Modal. These selectors are not scoped under .demo-stage because the demo moves
+ * its modals to <body> (see src/demos/modal.js), which also takes them outside
+ * Starlight's content styles, so spacing and type are set here.
+ */
+.modal {
   background: var(--sl-color-bg);
   color: var(--sl-color-text);
+  font-family: var(--sl-font);
+  line-height: var(--sl-line-height);
   border: 1px solid var(--sl-color-gray-4);
   border-radius: 0.5rem;
   overflow: hidden;
 }
 
-.demo-stage .modal-header {
+.modal-header {
   background: var(--sl-color-gray-5);
   padding: 0.5rem 0.75rem;
 }
 
-.demo-stage .modal-header-title {
+.modal-header-title {
   float: left;
   margin: 0;
   font-size: 1.1rem;
+  line-height: 1.6;
   color: var(--sl-color-white);
 }
 
-.demo-stage .modal-close {
+.modal-close {
   color: var(--sl-color-white);
   font-size: 1.1rem;
   line-height: 1.6;
 }
 
-.demo-stage .modal-content {
+.modal-content {
   padding: 1rem;
 }
 
-.demo-stage .modal-content h3 {
-  margin-top: 0;
+.modal-content h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+  color: var(--sl-color-white);
+}
+
+.modal-content p {
+  margin: 0;
+}
+
+.modal-content img {
+  display: block;
+  max-width: 100%;
 }

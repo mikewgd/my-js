@@ -244,9 +244,16 @@ Found while reading the legacy code or porting Modal. **Kept as-is on purpose** 
 - Clicking a child element of a `data-modal` link (a `<span>` inside the `<a>`) reads `rel` from the
   child, finds none, and `show('')` throws on the invalid selector `#` (verified against the built
   bundle in jsdom). `e.currentTarget` is the fix.
-- The overlay is `position: absolute; top: 0; height: 100%`, so it is anchored to the top of the page.
-  From reading the CSS, it would not cover a scrolled viewport. Not verified in a browser.
-  `position: fixed` would fix it.
+- The overlay was `position: absolute; top: 0; height: 100%`, anchored to the top of the page. Verified
+  in Chrome: with the page scrolled 450px it covered only the top 350px of an 800px window, and clicks
+  below it did not close the modal. Now `position: fixed`. **(fixed)**
+- Layering depends on where the markup is. A modal inside any ancestor that creates a stacking context
+  (`z-index`, `transform`, `opacity` below 1, `isolation`) paints **under** the overlay, which is appended
+  to `<body>`. Verified in Chrome on the docs site, where Starlight sets `isolation: isolate` on the page
+  content. The docs demo moves its modals to `<body>`; the library does not. Candidates: move the modals
+  to `<body>` in `init()`, or attach the overlay next to the modal.
+- `z-index` is hardcoded to 1 (overlay) and 2 (modal), so a site header with a higher one (Starlight's
+  is 10) is drawn above the overlay and is not dimmed. Candidate: Sass variables for the z-indexes.
 - `show()` before `init()`, `hide()` before `init()`: legacy threw a `TypeError` in both. Now `show`
   throws a clear error and `hide` is a no-op. **(changed)**
 
@@ -312,7 +319,11 @@ Do these when the branch is ready to replace `master`.
   different output shape: a shared core chunk plus per-component chunks designed to be concatenated,
   instead of self-contained scripts. If a component ever imports another component, add a `requires`
   field to the manifest.
-- **Real-browser tests** (Playwright) for behavior jsdom can't judge: layout, positioning, scrolling.
+- **Real-browser tests.** jsdom has no layout, and a real Chrome check found two Modal bugs it could not
+  see (stacking and overlay position). `playwright-core` driving an already-installed Chrome
+  (`executablePath`) worked without downloading browsers. A Playwright test per component docs page
+  (open it, check what is on top and what is covered, scrolled and not) is the next testing step. Until
+  then, **check every overlay-type component (tooltip, select, carousel) by eye on its docs page**.
 - **Renames and fixes** from the quirks backlog, after the port.
 
 ## Open questions

@@ -8,7 +8,10 @@
   background: #000;
   opacity: .5;
   z-index: 1;
-  position: absolute;
+  // Was `absolute`, which anchored the overlay to the top of the page: scrolled
+  // down, it covered only part of the viewport and clicks below it didn't close
+  // the modal (checked in Chrome). `fixed` always covers the viewport.
+  position: fixed;
 
   // modal.ts adds `.hidden` to the overlay. The old library CSS never defined
   // it (only the demo site's main.css did), so the overlay never hid for anyone

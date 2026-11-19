@@ -103,6 +103,12 @@ library's TSDoc into `src/content/docs/api/` (gitignored). `integrations/myjs-as
 `ml.js` and `myjs.css`. Library CSS is structure only; all demo theming is in `src/styles/demo.css`.
 Use TSDoc (`@param name - text`, no `{Type}`); an `@example` title line must be plain text.
 
+Starlight wraps page content in `isolation: isolate` (one stacking context), so anything the library
+appends to `<body>` (the modal overlay) paints over demo markup that lives inside the content. A demo
+for an overlay-style component must move its markup to `<body>` first (see `src/demos/modal.js`), and
+its demo CSS then can't be scoped under `.demo-stage`. jsdom cannot see layout or stacking bugs: open
+the real page in a browser (`playwright-core` with `executablePath` set to the installed Chrome works).
+
 ### Deploy
 
 `netlify.toml`: `npm run build`, publish `apps/docs/dist`. Old URLs need redirects at cutover (list in
