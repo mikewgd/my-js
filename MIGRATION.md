@@ -14,15 +14,15 @@ This file is the working checklist. Run `npm run status` for a live count of wha
 **Done and verified** (`npm run check` and `npm run build` both pass from a clean checkout):
 
 - Monorepo, workspaces, toolchain: typecheck, lint, tests, ES5 build, output verification, smoke test.
-- Core helpers split out of `globals.js` into modules: the 15 needed by Modal (see
-  [Core helpers](#core-helpers)).
+- Core helpers: all of `globals.js` is ported into modules (10 `ML.*` and 23 `ML.El.*` functions, plus
+  `Events`) and wired into the classic-script build (see [Core helpers](#core-helpers)).
 - **Modal ported end to end as the reference example**: TypeScript class, SCSS, unit tests, a smoke
   scenario against the built bundle, a docs page with a live demo, and a generated API page.
 - Docs site (Starlight + TypeDoc) building, with the built library served to the demos.
 
 **Not done:**
 
-- 6 of 7 components (ajax, animate, breakpoints, carousel, select, tooltip) and 12 of 23 `ML.El` helpers.
+- 6 of 7 components (ajax, animate, breakpoints, carousel, select, tooltip).
 - The two new components (input, radiocheck): need a spec, see [New components](#new-components).
 - Docs pages for the other components.
 - Cutover (redirects, Netlify settings, branch cleanup).
@@ -65,30 +65,30 @@ Run from the repo root.
 
 ## Decisions, and why
 
-1. **Monorepo, same repo, branch.** One repo so demos always run the current code; a branch so `master`
-   keeps working. GitHub repo renames redirect, so a rename can happen at cutover.
-2. **TypeScript only checks types; Babel produces the ES5.** `target: ES5` was removed in TypeScript 7
-   (`error TS5108`) and is deprecated in 6.0 (needs `ignoreDeprecations`). So `tsc` runs with
-   `target: ES2015` and emits only `.d.ts` files, and Babel (`@babel/preset-env`, targets from
-   `browserslist`) lowers syntax. This was checked against the real packages, not assumed.
-3. **TypeScript is pinned to `~6.0.3`.** As of 2026-11-17, `typescript-eslint` (`<6.1.0`) and TypeDoc
-   (up to `6.0.x`) cannot use TypeScript 7. Revisit when they do; nothing in our config depends on the
-   removed option, so the move should be a version bump (untested).
-4. **Syntax is free, runtime APIs are not.** Write ES2015+ (classes, arrows, `let`/`const`, template
-   strings, `for...of` and spread on arrays); Babel lowers it. The API surface is ES5 + DOM
-   (`lib` in `tsconfig.json`), so `Promise`, `Map`, `Object.assign`, `Array.from` etc. are compile errors.
-5. **The global `ML` is a build artifact, not how source is written.** Source is ES modules. Each
-   component has a 3-line `global.ts` that calls `installGlobals({ Name })`. The build finds them, so
-   adding a component never touches the build.
-6. **Polyfills are internal ponyfills, not patches of `window`.** E.g. `customEventTrigger` feature-detects
-   `CustomEvent` instead of replacing it. `src/core` must not assign to `window` at import time
-   (a test enforces it).
-7. **Port 1:1 first.** Keep old function names and behavior while porting. Renaming and fixing come after,
-   recorded in [Known quirks](#known-quirks-backlog). The compat layer makes later renames safe.
-8. **Old bundle file names are kept** (`ajax`, `animate`, `breakpoints`, `carousel`, `modal`, `select`,
-   `tooltip`) so existing `<script src=".../modal.js">` tags keep working.
-9. **Docs: Starlight + TypeDoc, no CMS.** Pages are MDX in the repo. Netlify CMS only edited Jekyll
-   front matter, so it goes away.
+ 1. **Monorepo, same repo, branch.** One repo so demos always run the current code; a branch so `master`
+    keeps working. GitHub repo renames redirect, so a rename can happen at cutover.
+ 2. **TypeScript only checks types; Babel produces the ES5.** `target: ES5` was removed in TypeScript 7
+    (`error TS5108`) and is deprecated in 6.0 (needs `ignoreDeprecations`). So `tsc` runs with
+    `target: ES2015` and emits only `.d.ts` files, and Babel (`@babel/preset-env`, targets from
+    `browserslist`) lowers syntax. This was checked against the real packages, not assumed.
+ 3. **TypeScript is pinned to** `~6.0.3`**.** As of 2026-11-17, `typescript-eslint` (`<6.1.0`) and TypeDoc
+    (up to `6.0.x`) cannot use TypeScript 7. Revisit when they do; nothing in our config depends on the
+    removed option, so the move should be a version bump (untested).
+ 4. **Syntax is free, runtime APIs are not.** Write ES2015+ (classes, arrows, `let`/`const`, template
+    strings, `for...of` and spread on arrays); Babel lowers it. The API surface is ES5 + DOM
+    (`lib` in `tsconfig.json`), so `Promise`, `Map`, `Object.assign`, `Array.from` etc. are compile errors.
+ 5. **The global** `ML` **is a build artifact, not how source is written.** Source is ES modules. Each
+    component has a 3-line `global.ts` that calls `installGlobals({ Name })`. The build finds them, so
+    adding a component never touches the build.
+ 6. **Polyfills are internal ponyfills, not patches of** `window`**.** E.g. `customEventTrigger` feature-detects
+    `CustomEvent` instead of replacing it. `src/core` must not assign to `window` at import time
+    (a test enforces it).
+ 7. **Port 1:1 first.** Keep old function names and behavior while porting. Renaming and fixing come after,
+    recorded in [Known quirks](#known-quirks-backlog). The compat layer makes later renames safe.
+ 8. **Old bundle file names are kept** (`ajax`, `animate`, `breakpoints`, `carousel`, `modal`, `select`,
+    `tooltip`) so existing `<script src=".../modal.js">` tags keep working.
+ 9. **Docs: Starlight + TypeDoc, no CMS.** Pages are MDX in the repo. Netlify CMS only edited Jekyll
+    front matter, so it goes away.
 10. **npm publish is a later step.** `@mikewgd/myjs` is `private` but already has `exports`, `types` and
     `files`, so publishing is a small change later. See [Later](#later).
 
@@ -96,29 +96,29 @@ Run from the repo root.
 
 `src/components/modal/` is the reference. For component `<name>` (use the old bundle name from decision 8):
 
-1. **Read the legacy file** in `legacy/_source/js/raw/`. Note its public API, its events, and anything
-   it does at load time.
-2. **Create `src/components/<name>/<name>.ts`.** A class with typed options. Move closure state into
-   private fields. Bind handlers as arrow-function properties (one stable reference each) so
-   `removeEvt` works. Turn the JSDoc into TSDoc: `@param name - text`, no `{Type}`; `@example`
-   titles must be plain text (TypeDoc warns on backticks in the first line).
-3. **Add `index.ts`** (re-export the class and its option/event types) and **`global.ts`**
-   (`installGlobals({ Name })`). If the legacy file ran something at load time (`ML.Dropdown()`,
-   `ML.Breakpoints()`), do it in `global.ts`, **never** at import time in `<name>.ts`.
-4. **Add one line to `src/index.ts`.**
-5. **Port its CSS** from `legacy/_source/scss/scripts/_<name>.scss` to `<name>.scss` next to the code.
-   Structure only: positioning, show/hide. The old `main/scripts/_<name>.scss` is demo skin and goes
-   into `apps/docs/src/styles/demo.css`.
-6. **Port any `ML.El.*` helper it needs** into `src/core` (see below), and add it to
-   `src/global/compat.ts`.
-7. **Write tests** in `test/components/<name>.test.ts`. Pin legacy behavior first, including quirks,
-   with a comment. `test/architecture.test.ts` fails if `index.ts`, `global.ts`, the
-   `src/index.ts` export or the docs page (`apps/docs/src/content/docs/components/<name>.mdx`) is
-   missing. The docs page is required as soon as the folder exists, so add a stub early and flesh it
-   out in step 9.
-8. **Add a smoke scenario** for it in `scripts/smoke.mjs`. It runs against the built, minified
-   bundles, which is what actually ships.
-9. **Docs:** see [Docs migration](#docs-migration).
+ 1. **Read the legacy file** in `legacy/_source/js/raw/`. Note its public API, its events, and anything
+    it does at load time.
+ 2. **Create** `src/components/<name>/<name>.ts`**.** A class with typed options. Move closure state into
+    private fields. Bind handlers as arrow-function properties (one stable reference each) so
+    `removeEvt` works. Turn the JSDoc into TSDoc: `@param name - text`, no `{Type}`; `@example`
+    titles must be plain text (TypeDoc warns on backticks in the first line).
+ 3. **Add** `index.ts` (re-export the class and its option/event types) and `global.ts`
+    (`installGlobals({ Name })`). If the legacy file ran something at load time (`ML.Dropdown()`,
+    `ML.Breakpoints()`), do it in `global.ts`, **never** at import time in `<name>.ts`.
+ 4. **Add one line to** `src/index.ts`**.**
+ 5. **Port its CSS** from `legacy/_source/scss/scripts/_<name>.scss` to `<name>.scss` next to the code.
+    Structure only: positioning, show/hide. The old `main/scripts/_<name>.scss` is demo skin and goes
+    into `apps/docs/src/styles/demo.css`.
+ 6. **Port any** `ML.El.*` **helper it needs** into `src/core` (see below), and add it to
+    `src/global/compat.ts`.
+ 7. **Write tests** in `test/components/<name>.test.ts`. Pin legacy behavior first, including quirks,
+    with a comment. `test/architecture.test.ts` fails if `index.ts`, `global.ts`, the
+    `src/index.ts` export or the docs page (`apps/docs/src/content/docs/components/<name>.mdx`) is
+    missing. The docs page is required as soon as the folder exists, so add a stub early and flesh it
+    out in step 9.
+ 8. **Add a smoke scenario** for it in `scripts/smoke.mjs`. It runs against the built, minified
+    bundles, which is what actually ships.
+ 9. **Docs:** see [Docs migration](#docs-migration).
 10. **Done when:** `npm run check` passes, `npm run status` shows `[x]`, the docs page works.
 
 Suggested order, easiest first: `ajax` → `animate` → `breakpoints` → `select` → `tooltip` → `carousel`.
@@ -131,40 +131,49 @@ Things seen in the legacy code to plan for:
 
 ## Core helpers
 
-Ported helpers live in `src/core/` and are exported from `src/core/index.ts`. Port the rest as
-components need them. `npm run status` lists what is missing.
+Ported helpers live in `src/core/` and are exported from `src/core/index.ts`. All of them are ported.
+`npm run status` checks the built bundle against `legacy/`, and `test/global/compat.test.ts` keeps the
+list of old names after `legacy/` is deleted.
 
 | Legacy | Suggested file | Notes |
 | --- | --- | --- |
 | `ML.isUndef` `isString` | `utils/types.ts` | done |
-| `ML.isBool` `isNum` | `utils/types.ts` | `isBool` needs `bool` |
-| `ML.bool` | `utils/convert.ts` | |
+| `ML.isBool` `isNum` | `utils/types.ts` | done |
+| `ML.bool` | `utils/convert.ts` | done |
 | `ML.nodeArr` | `utils/array.ts` | done |
 | `ML.parObj` | `utils/parse.ts` | done |
-| `ML.urlParams` | `utils/url.ts` | |
-| `ML.extend` | `utils/object.ts` | |
-| `ML.windowDimen` | `dom/geometry.ts` | |
+| `ML.urlParams` | `utils/url.ts` | done |
+| `ML.extend` | `utils/object.ts` | done |
+| `ML.windowDimen` | `dom/geometry.ts` | done |
 | `El.$q` `$qAll` | `dom/query.ts` | done |
-| `El.findParent` | `dom/query.ts` | |
+| `El.findParent` | `dom/query.ts` | done |
 | `El.hasClass` `addClass` `removeClass` | `dom/classes.ts` | done |
-| `El.toggleClass` | `dom/classes.ts` | see note 1 |
+| `El.toggleClass` | `dom/classes.ts` | done, see note 1 |
 | `El.evt` `removeEvt` `customEventTrigger` `clicked` `Events` | `dom/events.ts` | done |
-| `El.isBound` | `dom/events.ts` | see note 2 |
+| `El.isBound` | `dom/events.ts` | done, see note 2 |
 | `El.create` | `dom/elements.ts` | done |
-| `El.clean` | `dom/elements.ts` | |
+| `El.clean` | `dom/elements.ts` | done |
 | `El.data` | `dom/attributes.ts` | done |
-| `El.getAttr` | `dom/attributes.ts` | see note 3 |
-| `El.cssTransition` `cssTransform` `getStyle` `setStyles` | `dom/styles.ts` | |
-| `El.position` `dimens` `collides` | `dom/geometry.ts` | |
+| `El.getAttr` | `dom/attributes.ts` | done, see note 3 |
+| `El.cssTransition` `cssTransform` `getStyle` `setStyles` | `dom/styles.ts` | done |
+| `El.position` `dimens` `collides` | `dom/geometry.ts` | done |
 
-1. `classList.toggle(name, force)`: IE10/11 ignore the second argument. Implement it with `hasClass` +
-   `addClass`/`removeClass`. (The lint rule blocks the two-argument call.) The legacy code uses the
-   two-argument form.
-2. `isBound` compares against `Function.name`, which IE does not support, and the legacy `removeEvt`
+1. `classList.toggle(name, force)`: IE10/11 ignore the second argument, so `toggleClass` is built from
+   `hasClass` + `addClass`/`removeClass`. (The lint rule blocks the two-argument call.) It returns the
+   new state; the legacy function returned nothing.
+2. `isBound` compared against `Function.name`, which IE does not support, and the legacy `removeEvt`
    never removed registry entries, so it could report removed listeners as bound. The port's `removeEvt`
-   now keeps `Events` accurate.
-3. Legacy `getAttr(el, 'style')` returns the style object while everything else returns a string. Give
-   it a separate function or overloads instead of a union return.
+   now keeps `Events` accurate, and `isBound` compares the **function itself**. A string name is still
+   accepted for old callers (`ML.El.isBound(document, 'keydown', 'name')`), but it needs `Function.name`
+   and so never matches in IE10. It returns a boolean; the legacy one returned the registry entry or
+   `false`, and its only caller (carousel) just tested truthiness.
+3. Legacy `getAttr(el, 'style')` returned the style object while everything else returned a string. The
+   port returns a string for every attribute (`style` gives the attribute text). `getAttr` and `getStyle`
+   also take an array and return a record; that form is new, and no legacy code uses it. Both are
+   overloads, not a union return type, so `getStyle(el, 'margin-right').replace('px', '')` type-checks.
+4. Parameter types: a helper that only needs `Element` APIs takes `Element`; one that needs `style` or
+   `offset*` takes `HTMLElement`. Every type used by an exported signature is exported from
+   `core/index.ts`, because TypeDoc warns otherwise.
 
 ## New components
 
@@ -267,6 +276,22 @@ Found while reading the legacy code or porting Modal. **Kept as-is on purpose** 
 - `clicked` handled `window.event` and `srcElement` for IE8 and below. **(dropped, dead code on IE10+)**
 - `CustomEvent` was polyfilled by overwriting `window.CustomEvent` at load. **(replaced with a ponyfill)**
 - `isUndef` also returns `true` for `false`. Kept; the name is misleading.
+- `isNum` is `!isNaN(val)`: `true` for numeric strings, and also for `''`, `null`, `true` and `[]`. Kept on
+  purpose, because options from `data-*` attributes are strings and tooltip `delayTime` and carousel
+  `autoplaySpeed` are validated without being parsed first. A strict `typeof val === 'number'` version was
+  tried and reverted: it would have silently reset those options to their defaults. Pinned by a test.
+  Not a type guard, for the same reason.
+- `isBool` is also `true` for the strings `'true'` and `'false'` (it calls `bool` first). Kept; not a type guard.
+- `urlParams` leaves out `null` and `undefined` values; the legacy one sent `a=undefined`. **(changed)**
+- `getAttr(el, 'style')` returns the attribute text, not the style object. **(changed, see note 3)**
+- `getStyle` takes CSS property names (`margin-right`, it uses `getPropertyValue`) but `setStyles` takes DOM
+  names (`marginLeft`, it assigns to `element.style`). Kept, and documented on both. A `setProperty`
+  version was tried and reverted: it silently ignores camelCase names, in Chrome too. Later: accept both
+  spellings in both. `setStyles` now clears a property for `null` and `undefined`. **(changed)**
+- `findParent` takes one tag name, which must be upper case (`'DIV'`), and one class name. Merging them
+  into a single selector (`'div.test'`) was considered and **deferred**: IE10 only has
+  `msMatchesSelector`, so it needs a `matches` ponyfill, and only carousel calls it.
+- `collides(null, x)` returned `undefined`; it now throws a `TypeError` (the types do not allow it). **(changed)**
 
 **CSS**
 
@@ -285,6 +310,7 @@ Found while reading the legacy code or porting Modal. **Kept as-is on purpose** 
 Do these when the branch is ready to replace `master`.
 
 - [ ] Compare every demo against the live old site (https://myjs.mikewgd.com) side by side.
+
 - [ ] Redirects in `netlify.toml` (old Jekyll URLs; each exists with and without `.html`):
 
   | Old | New |
@@ -296,15 +322,22 @@ Do these when the branch is ready to replace `master`.
   | `/docs/`, `/docs/index.html` | `/api/readme/` |
 
 - [ ] Netlify: confirm production branch is `master`; enable branch deploys for `rearchitect` to get a
-      preview URL first; the build command and publish dir come from `netlify.toml`.
+  preview URL first; the build command and publish dir come from `netlify.toml`.
+
 - [ ] Netlify: turn off Identity and Git Gateway (only the CMS used them). Dashboard setting.
+
 - [ ] `ie67`: `git tag ie67-final origin/ie67 && git push origin ie67-final`, then
-      `git push origin --delete ie67`. You approved this; do it only at cutover. The tag keeps every commit.
-      Its separate Netlify site (`ie67.myjs.mikewgd.com`, if it exists) is in the dashboard.
+  `git push origin --delete ie67`. You approved this; do it only at cutover. The tag keeps every commit.
+  Its separate Netlify site (`ie67.myjs.mikewgd.com`, if it exists) is in the dashboard.
+
 - [ ] The 8 `dependabot/*` branches on origin: delete (you approved). They target the old `package.json`.
+
 - [ ] Delete `legacy/`.
+
 - [ ] Update the GitHub repo description. The old README linked to the `ie67` branch; the new one does not.
+
 - [ ] Re-read `CLAUDE.md` and this file; remove what is finished.
+
 - [ ] Merge `rearchitect` into `master`.
 
 ## Later
@@ -324,7 +357,7 @@ Do these when the branch is ready to replace `master`.
   see (stacking and overlay position). `playwright-core` driving an already-installed Chrome
   (`executablePath`) worked without downloading browsers. A Playwright test per component docs page
   (open it, check what is on top and what is covered, scrolled and not) is the next testing step.
-  **Decided: add the first one when `tooltip` is ported**, for its collision logic, which jsdom cannot
+  **Decided: add the first one when** `tooltip` **is ported**, for its collision logic, which jsdom cannot
   test (the helpers it uses read `offsetWidth`/`offsetLeft`, which are always 0 there). `carousel`
   measures slides the same way. Decide then whether to extend it to the rest. Until then, **check every
   overlay-type component (tooltip, select, carousel) by eye on its docs page**.

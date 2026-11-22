@@ -1,4 +1,5 @@
-type Attrs = Record<string, string | number>;
+/** Attributes for {@link create}. Values are converted to strings. */
+export type ElementAttrs = Record<string, string | number>;
 
 /**
  * Creates an element with attributes.
@@ -11,9 +12,9 @@ type Attrs = Record<string, string | number>;
  * const div = create('div', { id: 'test-elem', class: 'cool-div' });
  * ```
  */
-export function create<K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: Attrs): HTMLElementTagNameMap[K];
-export function create(tag: string, attrs?: Attrs): HTMLElement;
-export function create(tag: string, attrs?: Attrs): HTMLElement {
+export function create<K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: ElementAttrs): HTMLElementTagNameMap[K];
+export function create(tag: string, attrs?: ElementAttrs): HTMLElement;
+export function create(tag: string, attrs?: ElementAttrs): HTMLElement {
   const elem = document.createElement(tag);
 
   if (attrs) {
@@ -29,4 +30,33 @@ export function create(tag: string, attrs?: Attrs): HTMLElement {
   }
 
   return elem;
+}
+
+/**
+ * Removes the whitespace-only text nodes inside a node, at every depth.
+ *
+ * This changes the node it is given and returns it. Use it to stop the gaps
+ * between inline elements, which come from the whitespace in the HTML source.
+ *
+ * @param node - Node to clean, usually an element.
+ * @returns The same node.
+ *
+ * @example
+ * ```ts
+ * clean($q('.menu')); // '<ul> <li>a</li> <li>b</li> </ul>' becomes '<ul><li>a</li><li>b</li></ul>'
+ * ```
+ */
+export function clean<T extends Node>(node: T): T {
+  for (let i = 0; i < node.childNodes.length; i++) {
+    const child = node.childNodes[i];
+
+    if (child.nodeType === Node.TEXT_NODE && child.nodeValue !== null && !/\S/.test(child.nodeValue)) {
+      node.removeChild(child);
+      i--;
+    } else if (child.nodeType === Node.ELEMENT_NODE) {
+      clean(child);
+    }
+  }
+
+  return node;
 }

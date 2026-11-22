@@ -30,35 +30,72 @@ function createCustomEvent<T>(name: string, detail: T): CustomEvent<T> {
 /**
  * Adds an event listener and records it in {@link Events}.
  *
- * @param el - Element, `document` or `window` to listen on.
+ * @param element - Element, `document` or `window` to listen on.
  * @param type - Event type, e.g. `click`.
  * @param cb - Listener.
  * @param capture - Use the capture phase. Defaults to `false`.
  */
-export function evt(el: EventTarget, type: string, cb: EventListener, capture?: boolean): void {
-  el.addEventListener(type, cb, Boolean(capture));
-  Events.push([el, type, cb]);
+export function evt(element: EventTarget, type: string, cb: EventListener, capture?: boolean): void {
+  element.addEventListener(type, cb, Boolean(capture));
+  Events.push([element, type, cb]);
 }
 
 /**
  * Removes an event listener added with {@link evt} and drops it from
  * {@link Events}.
  *
- * @param el - The element the listener is bound to.
+ * @param element - The element the listener is bound to.
  * @param type - Event type.
  * @param cb - The same function that was passed to {@link evt}.
  * @param capture - Must match the value used when adding. Defaults to `false`.
  */
-export function removeEvt(el: EventTarget, type: string, cb: EventListener, capture?: boolean): void {
-  el.removeEventListener(type, cb, Boolean(capture));
+export function removeEvt(element: EventTarget, type: string, cb: EventListener, capture?: boolean): void {
+  element.removeEventListener(type, cb, Boolean(capture));
 
   for (let i = Events.length - 1; i >= 0; i--) {
     const bound = Events[i];
 
-    if (bound[0] === el && bound[1] === type && bound[2] === cb) {
+    if (bound[0] === element && bound[1] === type && bound[2] === cb) {
       Events.splice(i, 1);
     }
   }
+}
+
+/**
+ * Returns `true` if a listener added with {@link evt} is still bound.
+ *
+ * Pass the listener function itself: that works everywhere. Passing its name as
+ * a string is only kept for old callers, and relies on `Function.name`, which
+ * IE10 does not have, so there it never matches.
+ *
+ * @param element - The element the listener was added to.
+ * @param type - Event type, e.g. `keydown`.
+ * @param handler - The listener function, or its name.
+ *
+ * @example
+ * ```ts
+ * if (!isBound(document, 'keydown', onKeydown)) {
+ *   evt(document, 'keydown', onKeydown);
+ * }
+ * ```
+ */
+export function isBound(element: EventTarget, type: string, handler: EventListener | string): boolean {
+  for (let i = 0, len = Events.length; i < len; i++) {
+    const bound = Events[i];
+
+    if (bound[0] !== element || bound[1] !== type) {
+      continue;
+    }
+
+    // `Function.name` is ES2015, so it is not in this project's `lib`.
+    const match = typeof handler === 'string' ? (bound[2] as { name?: string }).name === handler : bound[2] === handler;
+
+    if (match) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 /**
@@ -66,10 +103,10 @@ export function removeEvt(el: EventTarget, type: string, cb: EventListener, capt
  *
  * @param name - Name of the custom event.
  * @param data - Value delivered as `event.detail`.
- * @param el - Element to dispatch on. Defaults to `document`.
+ * @param element - Element to dispatch on. Defaults to `document`.
  */
-export function customEventTrigger<T = unknown>(name: string, data?: T, el?: EventTarget | null): void {
-  const target: EventTarget = isUndef(el) ? document : (el as EventTarget);
+export function customEventTrigger<T = unknown>(name: string, data?: T, element?: EventTarget | null): void {
+  const target: EventTarget = isUndef(element) ? document : (element as EventTarget);
   target.dispatchEvent(createCustomEvent(name, data));
 }
 
