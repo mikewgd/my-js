@@ -79,7 +79,10 @@ function babelPlugin() {
       ['@babel/preset-typescript', { onlyRemoveTypeImports: true, allowDeclareFields: true }]
     ],
     // Without these, for...of / spread compile to Symbol.iterator helpers,
-    // which IE10 does not have. We only allow them on arrays (see tsconfig `lib`).
+    // which IE10 does not have. The price: they are only right on real arrays.
+    // for...of over an array-like (a NodeList) happens to work, but `[...nodeList]`
+    // compiles to `[].concat(nodeList)` and silently gives `[nodeList]`. Lint bans the
+    // spread forms that compile to concat (see eslint.config.js): use nodeArr() or concat().
     assumptions: {
       iterableIsArray: true,
       setPublicClassFields: true,

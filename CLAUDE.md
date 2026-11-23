@@ -62,13 +62,18 @@ type-check + declarations only (`target: ES2015`), and **Babel** lowers syntax t
 
 ### IE10 rules
 
-Write modern syntax freely (Babel lowers it) but the **runtime API surface is ES5 + DOM**
-(`lib: ["ES5","DOM","ES2015.Iterable"]`). No `Promise`/`Map`/`Set`/`Symbol`/`Object.assign`/`Array.from`,
-no `#private` fields (they compile to `WeakMap`), no `closest`/`matches`/`dataset`/`append`/`prepend`/
-`replaceWith`, no `classList.toggle(name, force)`. Lint enforces the known ones
-(`packages/myjs/eslint.config.js`); extend that list when you find another. `eslint-plugin-compat` only
-sees globals, not DOM methods. `es-check` only checks output syntax (+ partial built-ins). **Nothing runs in
-a real IE10**; jsdom is not IE.
+Write modern syntax freely (Babel lowers it) but the **runtime API surface is ES5 + DOM**. No
+`Promise`/`Map`/`Set`/`Symbol`, no ES2015+ static or method (`Object.assign`, `Array.from`, `Number.isNaN`,
+`.includes`, `.find`, ...), no `#private` fields (they compile to `WeakMap`), no `closest`/`matches`/
+`dataset`/`append`/`prepend`/`replaceWith`/`remove()`, no `new Event()`, no `classList.toggle(name, force)`.
+**TypeScript does not catch any of this**: `lib: ["ES5","DOM",...]` is only a statement of intent, because
+TS 6.0.3's `lib.dom.d.ts` pulls in all of ES2015. Lint is the gate: `eslint-plugin-compat` (it misses calls
+directly inside an `if (...)` and methods on variables) plus the explicit rules in
+`packages/myjs/eslint.config.js`, whose header lists what each layer misses. Extend those rules when you find
+another gap. Lint bans array-literal spread and call/`new` spread mixed with other arguments: they compile to
+`[].concat(x)`, so `[...nodeList]` silently gives `[nodeList]`. Use `nodeArr()` or `.concat()`. `es-check`
+only checks output syntax (+ partial built-ins). **Nothing runs in a real IE10**; jsdom is not IE. IE10
+support is intentional for now; see "Drop IE10" in `MIGRATION.md` for what removing it involves.
 
 ### Source layout (`packages/myjs/src`)
 

@@ -2,18 +2,105 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 import compat from 'eslint-plugin-compat';
 
-// How IE10 safety is enforced, and where each layer stops:
+// How IE10 safety is enforced, and where each layer stops. Every gap listed here was checked
+// with probe snippets, so do not assume a layer catches something it is not listed as catching.
 //
-//   1. tsconfig `lib: ES5 + DOM`   JS built-ins newer than ES5 (Object.assign,
-//                                  Array.from, ...) are compile errors.
-//   2. eslint-plugin-compat        Web APIs missing from `browserslist`, but only
-//                                  GLOBALS: Promise, fetch, Map, ... It does NOT see
-//                                  methods on DOM objects (el.closest(), ...).
-//   3. rules below                 The DOM methods/properties IE10 lacks that
-//                                  we know about. Add to the list when you find more.
+//   1. tsconfig `lib`              Catches NOTHING of this. TypeScript 6.0.3's lib.dom.d.ts
+//                                  includes the whole ES2015 lib, so Object.assign, Array.from,
+//                                  Promise, Number.isNaN... all type-check (they only fail once
+//                                  "DOM" is removed from `lib`).
+//   2. eslint-plugin-compat        Web globals and ES built-ins missing from `browserslist`:
+//                                  Promise, Map, Object.assign, Array.from, and methods on
+//                                  literals ([].includes()). It MISSES anything called directly
+//                                  in an `if (...)` condition, methods on variables
+//                                  (list.includes(x): it has no types) and DOM methods (el.closest()).
+//   3. rules below                 The rest, by name: ES2015+ statics and methods, and the DOM
+//                                  methods IE10 lacks that we know about. Add to the list when you
+//                                  find more.
 //   4. es-check (npm run check:es5) the OUTPUT contains no syntax newer than ES5.
 //
+// Spread is banned where it compiles to `concat`. Babel is told to treat every iterable as an
+// array (see scripts/build.mjs), so `[...nodeList]` becomes `[].concat(nodeList)` and silently
+// gives `[nodeList]`, in every browser (also `f(0, ...nodeList)` and `new C(0, ...nodeList)`).
+// A lone `f(...args)` becomes `apply` and is fine, as are object spread, rest parameters, array
+// rest patterns and for...of. Use nodeArr(x) or a.concat(b) instead.
+//
 // None of these run code in IE10. See "Testing in IE10" in MIGRATION.md.
+
+// ES2015+ statics, by name. eslint-plugin-compat knows most of these but skips them inside `if (...)`.
+const ES2015_STATICS = {
+  Number: ['isNaN', 'isFinite', 'isInteger', 'isSafeInteger', 'parseFloat', 'parseInt'],
+  Object: [
+    'assign',
+    'entries',
+    'values',
+    'is',
+    'fromEntries',
+    'setPrototypeOf',
+    'getOwnPropertySymbols',
+    'getOwnPropertyDescriptors'
+  ],
+  Array: ['from', 'of'],
+  Math: [
+    'trunc',
+    'sign',
+    'log10',
+    'log2',
+    'log1p',
+    'expm1',
+    'cbrt',
+    'hypot',
+    'fround',
+    'clz32',
+    'imul',
+    'sinh',
+    'cosh',
+    'tanh',
+    'asinh',
+    'acosh',
+    'atanh'
+  ],
+  String: ['fromCodePoint', 'raw']
+};
+
+// ES2015+ methods, by name only: without types a rule cannot know the receiver is an array or a
+// string, so any `.find(` is flagged. Not listed on purpose: `normalize`, `fill` and `repeat`,
+// which are also names IE10 does have (Node.normalize(), canvas fill(), KeyboardEvent.repeat).
+const ES2015_METHODS = [
+  'includes',
+  'startsWith',
+  'endsWith',
+  'padStart',
+  'padEnd',
+  'find',
+  'findIndex',
+  'findLast',
+  'findLastIndex',
+  'copyWithin',
+  'flat',
+  'flatMap',
+  'codePointAt',
+  'trimStart',
+  'trimEnd',
+  'matchAll',
+  'replaceAll',
+  'at'
+];
+
+const es2015Properties = [
+  ...Object.entries(ES2015_STATICS).flatMap(([object, properties]) =>
+    properties.map((property) => ({
+      object,
+      property,
+      message: `${object}.${property}() is ES2015+ and does not exist in IE10.`
+    }))
+  ),
+  ...ES2015_METHODS.map((property) => ({
+    property,
+    message: `.${property}() is ES2015+ and does not exist in IE10. Use an ES5 equivalent (indexOf, a loop, ...).`
+  }))
+];
+
 export default defineConfig([
   globalIgnores(['dist/**', 'coverage/**']),
 
@@ -37,6 +124,20 @@ export default defineConfig([
         {
           selector: 'CallExpression[callee.property.name="toggle"][arguments.length>1]',
           message: 'classList.toggle(name, force): IE10/11 ignore the second argument. Use addClass/removeClass.'
+        },
+        {
+          selector: 'NewExpression[callee.name="Event"]',
+          message: 'new Event() does not exist in IE10. Use document.createEvent("Event") and initEvent().'
+        },
+        {
+          selector: 'CallExpression[callee.property.name="remove"][arguments.length=0]',
+          message: 'Element.remove() does not exist in IE10. Use element.parentNode.removeChild(element).'
+        },
+        {
+          selector:
+            ':matches(ArrayExpression, :matches(CallExpression, NewExpression)[arguments.length>1]) > SpreadElement',
+          message:
+            'This spread compiles to [].concat(x), which is only right for a real array: [...nodeList] gives [nodeList]. Use nodeArr(x) or a.concat(b). (A lone f(...args) is fine.)'
         }
       ],
       'no-restricted-properties': [
@@ -46,7 +147,8 @@ export default defineConfig([
         { property: 'dataset', message: 'element.dataset does not exist in IE10. Use data() from core.' },
         { property: 'append', message: 'ParentNode.append() does not exist in IE10. Use appendChild().' },
         { property: 'prepend', message: 'ParentNode.prepend() does not exist in IE10. Use insertBefore().' },
-        { property: 'replaceWith', message: 'ChildNode.replaceWith() does not exist in IE10. Use replaceChild().' }
+        { property: 'replaceWith', message: 'ChildNode.replaceWith() does not exist in IE10. Use replaceChild().' },
+        ...es2015Properties
       ]
     }
   }

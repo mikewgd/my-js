@@ -6,10 +6,12 @@
   "compilerOptions": {
     // Syntax level tsc assumes. Babel lowers it to ES5 for IE10.
     "target": "ES2015",
-    // RUNTIME API surface = ES5 + DOM. Using Promise, Map, Set, Symbol,
-    // Object.assign, Array.from, etc. is a compile error on purpose: IE10 has
-    // none of them. ES2015.Iterable only adds the types needed for `for...of`
-    // and spread on arrays (Babel compiles those to plain loops).
+    // The runtime API surface is meant to be ES5 + DOM, but THIS SETTING DOES NOT
+    // ENFORCE IT: TypeScript 6.0.3's lib.dom.d.ts includes the whole ES2015 lib, so
+    // Promise, Map, Object.assign, Array.from, Number.isNaN... all type-check (they
+    // only fail if "DOM" is removed). eslint.config.js is what blocks them; see the
+    // header there. `lib` stays as the statement of intent. ES2015.Iterable is what
+    // makes `for...of` type-check on arrays (Babel compiles it to a plain loop).
     "lib": ["ES5", "DOM", "ES2015.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",

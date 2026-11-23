@@ -77,8 +77,11 @@ Run from the repo root.
     (up to `6.0.x`) cannot use TypeScript 7. Revisit when they do; nothing in our config depends on the
     removed option, so the move should be a version bump (untested).
  4. **Syntax is free, runtime APIs are not.** Write ES2015+ (classes, arrows, `let`/`const`, template
-    strings, `for...of` and spread on arrays); Babel lowers it. The API surface is ES5 + DOM
-    (`lib` in `tsconfig.json`), so `Promise`, `Map`, `Object.assign`, `Array.from` etc. are compile errors.
+    strings, `for...of`, object spread, rest parameters); Babel lowers it. The one exception is spread that
+    compiles to `concat` (array literals, and calls with other arguments): it is a lint error, because it is
+    only right for real arrays (see [Spread](#spread)). The API surface is ES5 + DOM, enforced by lint and
+    **not** by TypeScript (see [IE10: rules and their limits](#ie10-rules-and-their-limits)), so `Promise`,
+    `Map`, `Object.assign`, `Array.from` etc. are lint errors.
  5. **The global** `ML` **is a build artifact, not how source is written.** Source is ES modules. Each
     component has a 3-line `global.ts` that calls `installGlobals({ Name })`. The build finds them, so
     adding a component never touches the build.
@@ -214,20 +217,38 @@ Use `components/modal.mdx` and `src/demos/modal.*` as the template.
 
 ## IE10: rules and their limits
 
-What is enforced, and where it stops:
+What is enforced, and where it stops. Every row was checked with probe snippets (2026-11-23, TypeScript
+6.0.3), not assumed: an earlier version of this table claimed the compiler caught ES2015 APIs, and it does not.
 
 | Layer | Catches | Does **not** catch |
 | --- | --- | --- |
-| `tsconfig` `lib: ES5 + DOM` | JS built-ins newer than ES5 (`Object.assign`, `Array.from`, `Promise`, `Symbol`...) | DOM APIs: `lib.dom` allows everything |
-| `eslint-plugin-compat` | missing Web **globals**: `Promise`, `fetch`, `Map`... | methods on DOM objects, e.g. `el.closest()` (verified: it does not flag it) |
-| explicit lint rules (`eslint.config.js`) | `#private`, `closest`, `matches`, `dataset`, `append`, `prepend`, `replaceWith`, `classList.toggle(x, bool)` | anything not on the list |
+| `tsconfig` `lib: ES5 + DOM` | nothing of this. TypeScript 6.0.3's `lib.dom.d.ts` includes the whole ES2015 lib, so `Object.assign`, `Array.from`, `Promise` and `Number.isNaN` all compile. They only error once `"DOM"` is removed from `lib`. | everything below |
+| `eslint-plugin-compat` | Web globals and ES built-ins missing from `browserslist`: `Promise`, `Map`, `Symbol`, `Object.assign`, `Array.from`, and methods on **literals** (`[1].includes(1)`) | anything called directly in an `if (...)` condition (that is how `if (!Number.isNaN(x))` got through), methods on **variables** (`list.includes(x)`: it has no types), and DOM methods (`el.closest()`) |
+| explicit lint rules (`eslint.config.js`) | `#private`, `classList.toggle(x, bool)`, `new Event()`, `.remove()` with no arguments, spread that compiles to `concat` (see [Spread](#spread)), `closest`, `matches`, `dataset`, `append`, `prepend`, `replaceWith`, and every ES2015+ static and method name on the list (`Number.isNaN`, `Object.assign`, `.includes`, `.find`...), also inside `if (...)` | anything not on the list. Method names match on **any** object. `normalize`, `fill` and `repeat` are left off because IE10 has DOM members with those names |
 | `es-check es5` + `--checkFeatures` | ES2015+ **syntax** in the output; some built-ins | partial: on a probe it missed `Object.assign` and `Array.from` |
 
 When you hit another IE10 gap, add it to the explicit rules in `packages/myjs/eslint.config.js`.
 
-Other things to avoid, from what IE10 lacks: `Element.remove()`, `NodeList.forEach`, `new Event()`,
-`Function.name`, `Number.isNaN` and other ES2015 statics. Prefer `parentNode.removeChild`, an index loop
-over `nodeArr(...)`, `document.createEvent`, and plain checks.
+Still only caught by review: `NodeList.forEach` and `Function.name`. Prefer an index loop over
+`nodeArr(...)`, `parentNode.removeChild`, `document.createEvent`, and plain checks.
+
+### Spread
+
+Babel is told every iterable is an array (`iterableIsArray` in `scripts/build.mjs`), so the output needs no
+`Symbol.iterator`. The price is that spread which compiles to `concat` is only right for real arrays. Checked
+by compiling with the project's settings and running the result on a NodeList (2026-11-23):
+
+| Form | Compiles to | On a NodeList |
+| --- | --- | --- |
+| `[...x]`, `[1, ...x]` | `[].concat(x)` | **silently wrong**: `[nodeList]`. Same for a string. |
+| `f(0, ...x)`, `new C(0, ...x)` | `concat`, then `apply` | **silently wrong**: the NodeList is one argument |
+| `f(...x)`, `new C(...x)` (lone) | `apply` | fine: `apply` accepts array-likes |
+| `for (const n of x)` | an index loop | fine |
+| `{ ...o }`, `(...rest) => ...`, `const [a, ...r] = array`, `[...arguments]` | helpers / `slice` | fine |
+
+The lint rule bans the two wrong rows outright, so `[...a, b]` on a real array is an error too: write
+`a.concat([b])`, or `nodeArr(x)` for an array-like. Nothing in `src` used any of them. Not tried: removing the
+`iterableIsArray` assumption so Babel emits the full helpers.
 
 ## Testing in IE10
 
@@ -296,27 +317,6 @@ Found while reading the legacy code or porting Modal. **Kept as-is on purpose** 
 - **Not verified:** I believe IE10 and IE11 do not support `xhr.responseType = 'json'`, and the demos use it.
   If so, `xhr.response` is not parsed there. Check this before relying on `'json'` in IE.
 
-**Core**
-
-- `$qAll` documented that it throws; it never could. **(docs fixed, behavior kept)**
-- `removeEvt` never updated the `Events` registry and ignored `capture`. **(fixed)**
-- `create` compared `[attr] === 'class'` (an array against a string, never true). Harmless, since
-  `setAttribute('class')` works in IE10. The port uses `className`. **(fixed)**
-- `clicked` handled `window.event` and `srcElement` for IE8 and below. **(dropped, dead code on IE10+)**
-- `CustomEvent` was polyfilled by overwriting `window.CustomEvent` at load. **(replaced with a ponyfill)**
-- `isUndef` also returns `true` for `false`. Kept; the name is misleading.
-- `isNum` is `!isNaN(val)`: `true` for numeric strings, and also for `''`, `null`, `true` and `[]`. Kept on
-  purpose, because options from `data-*` attributes are strings and tooltip `delayTime` and carousel
-  `autoplaySpeed` are validated without being parsed first. A strict `typeof val === 'number'` version was
-  tried and reverted: it would have silently reset those options to their defaults. Pinned by a test.
-  Not a type guard, for the same reason.
-- `isBool` is also `true` for the strings `'true'` and `'false'` (it calls `bool` first). Kept; not a type guard.
-- `urlParams` leaves out `null` and `undefined` values; the legacy one sent `a=undefined`. **(changed)**
-- `getAttr(el, 'style')` returns the attribute text, not the style object. **(changed, see note 3)**
-- `getStyle` takes CSS property names (`margin-right`, it uses `getPropertyValue`) but `setStyles` takes DOM
-  names (`marginLeft`, it assigns to `element.style`). Kept, and documented on both. A `setProperty`
-  version was tried and reverted: it silently ignores camelCase names, in Chrome too. Later: accept both
-  spellings in both. `setStyles` now clears a property for `null` and `undefined`. **(changed)**
 **Breakpoints**
 
 - Only `min-width` queries are read, and the number is taken as pixels, so `min-width: 50em` becomes
@@ -348,6 +348,27 @@ Found while reading the legacy code or porting Modal. **Kept as-is on purpose** 
   The port reads `media.mediaText`. **Not verified** in IE. It also skips a stylesheet the browser will not
   let it read (cross-origin) instead of throwing.
 
+**Core**
+
+- `$qAll` documented that it throws; it never could. **(docs fixed, behavior kept)**
+- `removeEvt` never updated the `Events` registry and ignored `capture`. **(fixed)**
+- `create` compared `[attr] === 'class'` (an array against a string, never true). Harmless, since
+  `setAttribute('class')` works in IE10. The port uses `className`. **(fixed)**
+- `clicked` handled `window.event` and `srcElement` for IE8 and below. **(dropped, dead code on IE10+)**
+- `CustomEvent` was polyfilled by overwriting `window.CustomEvent` at load. **(replaced with a ponyfill)**
+- `isUndef` also returns `true` for `false`. Kept; the name is misleading.
+- `isNum` is `!isNaN(val)`: `true` for numeric strings, and also for `''`, `null`, `true` and `[]`. Kept on
+  purpose, because options from `data-*` attributes are strings and tooltip `delayTime` and carousel
+  `autoplaySpeed` are validated without being parsed first. A strict `typeof val === 'number'` version was
+  tried and reverted: it would have silently reset those options to their defaults. Pinned by a test.
+  Not a type guard, for the same reason.
+- `isBool` is also `true` for the strings `'true'` and `'false'` (it calls `bool` first). Kept; not a type guard.
+- `urlParams` leaves out `null` and `undefined` values; the legacy one sent `a=undefined`. **(changed)**
+- `getAttr(el, 'style')` returns the attribute text, not the style object. **(changed, see note 3)**
+- `getStyle` takes CSS property names (`margin-right`, it uses `getPropertyValue`) but `setStyles` takes DOM
+  names (`marginLeft`, it assigns to `element.style`). Kept, and documented on both. A `setProperty`
+  version was tried and reverted: it silently ignores camelCase names, in Chrome too. Later: accept both
+  spellings in both. `setStyles` now clears a property for `null` and `undefined`. **(changed)**
 - `findParent` takes one tag name, which must be upper case (`'DIV'`), and one class name. Merging them
   into a single selector (`'div.test'`) was considered and **deferred**: IE10 only has
   `msMatchesSelector`, so it needs a `matches` ponyfill, and only carousel calls it.
@@ -422,6 +443,28 @@ Do these when the branch is ready to replace `master`.
   measures slides the same way. Decide then whether to extend it to the rest. Until then, **check every
   overlay-type component (tooltip, select, carousel) by eye on its docs page**.
 - **Renames and fixes** from the quirks backlog, after the port.
+- **Drop IE10.** **Decided 2026-11-23: keep IE10 support for now.** The ES5 output, the lint rules above and
+  the IE-only code paths all stay on purpose. When it is time to remove IE10 from the supported list, do it as
+  its own change (the library's public promise changes). This is everything that mentions or depends on it,
+  from a grep on that date:
+  - **Decide how far to go.** Moving to IE11 changes little: it has the same gaps (no `Promise`,
+    `Object.assign`, `Array.from`, `CustomEvent` constructor, `classList.toggle` second argument...). Dropping
+    IE entirely is what makes ES2015+ APIs, `closest`, `dataset` and `Element.remove()` usable, and lets the
+    ponyfills, the lint rules and the ES5 output go.
+  - **The target:** `browserslist` (`ie >= 10`) in `packages/myjs/package.json`.
+  - **Wording that promises IE10:** `README.md`, `packages/myjs/README.md` (twice), `description` in both
+    `package.json` files, `apps/docs/astro.config.mjs`, `apps/docs/src/content/docs/index.mdx` (description and
+    tagline), `apps/docs/src/content/docs/guides/getting-started.mdx` (twice), and the top of this file.
+  - **Docs about the constraint:** `CLAUDE.md` ("IE10 rules"), this file (decision 4, "IE10: rules and their
+    limits", "Testing in IE10", open question 5), and the comments in `tsconfig.json`,
+    `test/tsconfig.json` and `scripts/build.mjs`.
+  - **Lint:** the header and the rules in `packages/myjs/eslint.config.js`, and `eslint-plugin-compat`.
+  - **Code that exists only for old browsers** (grep `IE` in `src/core`): the `CustomEvent` fallback in
+    `dom/events.ts` and its test; `toggleClass` and `removeClass(..., true)` in `dom/classes.ts`; `data()` in
+    `dom/attributes.ts` (instead of `dataset`); `nodeArr()` in `utils/array.ts` (instead of `Array.from`);
+    `findParent` in `dom/query.ts` (instead of `closest`); the string-name caveat on `isBound`.
+  - **Build settings:** the Babel `assumptions` (`iterableIsArray`) in `scripts/build.mjs`, which exist so the
+    output needs no `Symbol.iterator`, and the `es-check es5` step in `npm run check`.
 
 ## Open questions
 
@@ -429,4 +472,5 @@ Do these when the branch is ready to replace `master`.
 2. Package scope and name: `@mikewgd/myjs` is a placeholder.
 3. License: the old repo had none.
 4. What to do with the `custom-radio-buttons-checkboxes` and `placeholder-polyfill` docs pages (depends on 1).
-5. Is a real IE10 test setup worth it, and which one? ([Testing in IE10](#testing-in-ie10))
+5. Is a real IE10 test setup worth it, and which one? ([Testing in IE10](#testing-in-ie10)) Related: when to
+   drop IE10 altogether (see "Drop IE10" under [Later](#later)).
