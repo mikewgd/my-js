@@ -18,12 +18,13 @@ This file is the working checklist. Run `npm run status` for a live count of wha
   `Events`) and wired into the classic-script build (see [Core helpers](#core-helpers)).
 - **Modal ported end to end as the reference example**: TypeScript class, SCSS, unit tests, a smoke
   scenario against the built bundle, a docs page with a live demo, and a generated API page.
-- **Ajax ported** the same way (no SCSS: it has no styles). Quirks: see [Known quirks](#known-quirks-backlog).
+- **Ajax** and **Breakpoints** ported the same way (no SCSS: neither has styles). Quirks: see
+  [Known quirks](#known-quirks-backlog).
 - Docs site (Starlight + TypeDoc) building, with the built library served to the demos.
 
 **Not done:**
 
-- 5 of 7 components (animate, breakpoints, carousel, select, tooltip).
+- 4 of 7 components (animate, carousel, select, tooltip).
 - The two new components (input, radiocheck): need a spec, see [New components](#new-components).
 - Docs pages for the other components.
 - Cutover (redirects, Netlify settings, branch cleanup).
@@ -316,6 +317,37 @@ Found while reading the legacy code or porting Modal. **Kept as-is on purpose** 
   names (`marginLeft`, it assigns to `element.style`). Kept, and documented on both. A `setProperty`
   version was tried and reverted: it silently ignores camelCase names, in Chrome too. Later: accept both
   spellings in both. `setStyles` now clears a property for `null` and `undefined`. **(changed)**
+**Breakpoints**
+
+- Only `min-width` queries are read, and the number is taken as pixels, so `min-width: 50em` becomes
+  `bp-50`. The range syntax `(width >= 768px)` (which Starlight's own CSS uses) is not read. Only the
+  top-level `@media` rules of each sheet are scanned, so queries inside `@layer`, `@supports` or another
+  `@media` are not seen. Kept; documented on the page.
+- `ML.Breakpoints` is now a class, so `ML.Breakpoints()` called without `new` throws. The original only
+  ever called it itself, at load. The script build still starts one instance when it loads (in
+  `global.ts`), so pages that only listen for `switch` keep working. **(changed)**
+- Two instances fire every event twice. Loading `breakpoints.js` and `ml.js` together starts two; the
+  original had the same problem, with a copy of the code in each file.
+- With no `min-width` query on the page, the original threw `TypeError: Cannot read properties of
+  undefined (reading 'size')` while loading. It now has just `bp-0`. This mattered: `ml.js` starts
+  Breakpoints, and the docs site has no `min-width` queries of its own. **(fixed)**
+- The widths were sorted as text, so `1200` came before `576` and a 1300px window reported `bp-992`
+  instead of `bp-1200`. Now sorted as numbers. Pages will see the correct name where they used to see a
+  wrong one. **(fixed)**
+- `debounce.resize` was not a debounce: the callback cancelled the id of the *latest* frame, not its own, so
+  N resizes in one frame fired N-1 events. It now cancels the pending frame, giving one. **(fixed)**
+- The CSS is read, and the first `switch` fired, when the DOM is ready, not when the script runs. The
+  original read at script time and fired after 1 ms. On the docs site `ml.js` runs in `<head>` before the
+  site's CSS, and the 1 ms event fired before the demo script had added its listener (measured in Chrome),
+  so neither would have worked. A page whose script is at the end of `<body>` sees no difference. **(changed)**
+- Added `destroy()`: the original had no way to stop. It removes the listeners and cancels what is
+  pending; `init()` afterwards reads the CSS again. **(added)**
+- `event.detail` is now a copy, so a listener that changes it cannot corrupt the comparison for the next
+  event. (The original handed out its internal object.) **(fixed)**
+- The original read each rule's `conditionText`, which I believe IE10 lacks, so it would have thrown there.
+  The port reads `media.mediaText`. **Not verified** in IE. It also skips a stylesheet the browser will not
+  let it read (cross-origin) instead of throwing.
+
 - `findParent` takes one tag name, which must be upper case (`'DIV'`), and one class name. Merging them
   into a single selector (`'div.test'`) was considered and **deferred**: IE10 only has
   `msMatchesSelector`, so it needs a `matches` ponyfill, and only carousel calls it.

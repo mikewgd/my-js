@@ -99,3 +99,18 @@
   overflow: auto;
   border-top: 1px solid var(--sl-color-gray-5);
 }
+
+/* Breakpoints: the readout. The label is from the original demo. The border, which changes
+   at each breakpoint, is in the demo's own <style> (src/demos/breakpoints.html). */
+.demo-stage .current-bp {
+  padding: 0.75rem 1rem;
+  background: var(--sl-color-gray-6);
+  font-family: var(--sl-font-mono);
+  min-height: 2.75rem;
+}
+
+.demo-stage .current-bp::before {
+  content: 'Current breakpoint: ';
+  font-family: var(--sl-font);
+  font-weight: bold;
+}

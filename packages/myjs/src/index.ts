@@ -2,3 +2,4 @@
 export * from './core';
 export * from './components/ajax';
 export * from './components/modal';
+export * from './components/breakpoints';

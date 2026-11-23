@@ -23,11 +23,13 @@ const failures = [];
 const check = (ok, message) => {
   if (!ok) failures.push(message);
 };
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function load(file) {
   // A real URL, not about:blank: Ajax refuses to run when `location.host` is empty (file://).
   const dom = new JSDOM('<!doctype html><html><body></body></html>', {
     runScripts: 'outside-only',
+    pretendToBeVisual: true, // provides requestAnimationFrame, which Breakpoints uses
     url: 'http://localhost/'
   });
   dom.window.eval(readFileSync(join(dist, file), 'utf8'));
@@ -107,6 +109,52 @@ const scenarios = {
     check(script && script.getAttribute('src') === 'http://localhost/jsonp?n=1&callback=cb', 'ajax: wrong JSONP script url');
   },
 
+  // The bundle starts a Breakpoints itself when it loads, as the original did. This checks
+  // that, then starts a second one with CSS in place and drives it by resizing the window.
+  // The events are asynchronous, which is why scenarios are awaited.
+  async breakpoints(window) {
+    const { document, ML } = window;
+    const setWidth = (value) => Object.defineProperty(window, 'innerWidth', { value, configurable: true, writable: true });
+
+    const started = [];
+    window.addEventListener('switch', (e) => started.push(e.detail));
+    await sleep(100);
+    check(
+      started.length === 1 && started[0].name === 'bp-0',
+      'breakpoints: the bundle did not start itself and fire switch (bp-0) on load: ' + JSON.stringify(started)
+    );
+
+    const style = document.createElement('style');
+    style.textContent = [576, 768, 992, 1200].map((w) => `@media (min-width: ${w}px) { a { color: red } }`).join('\n');
+    document.head.appendChild(style);
+    setWidth(800);
+
+    const switches = [];
+    window.addEventListener('switch', (e) => switches.push(e.detail));
+    const breakpoints = new ML.Breakpoints();
+    breakpoints.init();
+    await sleep(100);
+    check(
+      switches.length === 1 && switches[0].name === 'bp-768' && switches[0].size === 768,
+      'breakpoints: wrong breakpoint at 800px: ' + JSON.stringify(switches)
+    );
+
+    // 1200 sorts before 576 as text, which gave bp-992 here in the original.
+    setWidth(1300);
+    window.dispatchEvent(new window.Event('resize'));
+    await sleep(100);
+    check(
+      switches.length === 2 && switches[1].name === 'bp-1200',
+      'breakpoints: wrong breakpoint at 1300px: ' + JSON.stringify(switches)
+    );
+
+    breakpoints.destroy();
+    setWidth(300);
+    window.dispatchEvent(new window.Event('resize'));
+    await sleep(100);
+    check(switches.length === 2, 'breakpoints: still fires switch after destroy()');
+  },
+
   modal({ document, ML }) {
     document.body.innerHTML =
       '<a href="#" id="open" rel="m" data-modal="width:700">open</a>' +
@@ -137,7 +185,7 @@ for (const [name, entry] of Object.entries(manifest.components)) {
 
     if (scenarios[name]) {
       try {
-        scenarios[name](window);
+        await scenarios[name](window);
       } catch (error) {
         failures.push(`${file}: ${name} scenario threw: ${error.message}`);
       }

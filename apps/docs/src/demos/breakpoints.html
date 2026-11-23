@@ -1,0 +1,13 @@
+<p>Resize the window. The current breakpoint is shown below and updates each time the window crosses one.</p>
+
+<div class="current-bp"></div>
+
+<style>
+  /* The breakpoints are the min-width media queries in your CSS: here 576, 768, 992 and 1200. */
+  .current-bp { border-left: 4px solid var(--sl-color-accent); }
+
+  @media (min-width: 576px)  { .current-bp { border-left-width: 8px; } }
+  @media (min-width: 768px)  { .current-bp { border-left-width: 12px; } }
+  @media (min-width: 992px)  { .current-bp { border-left-width: 16px; } }
+  @media (min-width: 1200px) { .current-bp { border-left-width: 20px; } }
+</style>
