@@ -18,11 +18,12 @@ This file is the working checklist. Run `npm run status` for a live count of wha
   `Events`) and wired into the classic-script build (see [Core helpers](#core-helpers)).
 - **Modal ported end to end as the reference example**: TypeScript class, SCSS, unit tests, a smoke
   scenario against the built bundle, a docs page with a live demo, and a generated API page.
+- **Ajax ported** the same way (no SCSS: it has no styles). Quirks: see [Known quirks](#known-quirks-backlog).
 - Docs site (Starlight + TypeDoc) building, with the built library served to the demos.
 
 **Not done:**
 
-- 6 of 7 components (ajax, animate, breakpoints, carousel, select, tooltip).
+- 5 of 7 components (animate, breakpoints, carousel, select, tooltip).
 - The two new components (input, radiocheck): need a spec, see [New components](#new-components).
 - Docs pages for the other components.
 - Cutover (redirects, Netlify settings, branch cleanup).
@@ -266,6 +267,33 @@ Found while reading the legacy code or porting Modal. **Kept as-is on purpose** 
   legacy component CSS never used any, and the limit is documented on the Modal page.
 - `show()` before `init()`, `hide()` before `init()`: legacy threw a `TypeError` in both. Now `show`
   throws a clear error and `hide` is a no-op. **(changed)**
+
+**Ajax**
+
+- The request is sent from the constructor, so there is no way to make an `Ajax` without sending it. Kept:
+  existing pages call `new ML.Ajax({...})` and nothing else.
+- `GET` ignores `data`. It is sent as the body, which XHR drops for `GET`, and is never added to the URL.
+  Pinned by a test.
+- A string `data` is discarded (`typeof data !== 'object'`), although the old docs said `Object|String`.
+  Pinned; `data` is typed as `object`. Fixing this and `GET` together is the obvious next step.
+- `POST` with no `data` sends `''`, not `null` (`typeof null` is `'object'`).
+- `headers` replaces the default `Content-type` instead of merging with it (`extend` is shallow).
+- A URL that ends in `/` throws "Not a valid URL." (the check is `/[^/]+$/`).
+- A missing `url` now throws "Not a valid URL.". The original defaulted it to `null`, which passed the check
+  (`/[^/]+$/.test(null)` tests the text "null") and requested the relative URL `null`. **(changed)**
+- An unknown method silently becomes `GET`.
+- `cors` sets `xhr.withCredentials`, which sends cookies, so the name promises more than it does. With a
+  server that answers `Access-Control-Allow-Origin: *` it makes the request fail. Documented on the page.
+- JSONP: with no `data` the URL is `...?&callback=name`; the `<script>` is never removed; the callback name
+  is not encoded; a failure cannot be detected; `success` and `error` are never called.
+- `ajax.xhr` was always `null`: it was assigned before `init()` created the XHR. Now it is the XHR (still
+  `null` for JSONP). **(fixed)**
+- The `readystatechange` listener was never removed, so `Events` kept every request for the life of the
+  page. It is now removed when the request completes. **(fixed)**
+- The `ActiveXObject` and `XDomainRequest` fallbacks (IE9 and older) are gone. **(dropped, dead code on
+  IE10+.)** The "CORS is not supported." error stays, for a browser without `withCredentials`.
+- **Not verified:** I believe IE10 and IE11 do not support `xhr.responseType = 'json'`, and the demos use it.
+  If so, `xhr.response` is not parsed there. Check this before relying on `'json'` in IE.
 
 **Core**
 

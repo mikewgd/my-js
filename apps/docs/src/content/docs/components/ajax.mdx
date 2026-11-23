@@ -1,0 +1,52 @@
+---
+title: Ajax
+description: Making requests with ease.
+---
+
+import Demo from '../../../components/Demo.astro';
+import html from '../../../demos/ajax.html?raw';
+import js from '../../../demos/ajax.js?raw';
+
+Making requests with ease.
+
+- Supports `GET`, `POST`, `PUT`, `DELETE` and `JSONP`.
+- `new ML.Ajax({ ... })` sends the request straight away. There is no separate `init()` or `send()`.
+- You can set the response type and the headers, and CORS is configurable.
+- For `JSONP`, define a global callback function first and pass its name as `jsonpCallback`.
+- The page must be served over http(s). It throws on a `file://` page.
+
+## Demo
+
+<Demo html={html} js={js} />
+
+The GET and JSONP buttons read files from this site (`/demo/user.json` and `/demo/jsonp.js`). A static
+file cannot answer a real JSONP request, so `jsonp.js` just calls `demoJsonpCallback` and ignores the query
+string it is sent. The POST button sends to [jsonplaceholder.typicode.com](https://jsonplaceholder.typicode.com),
+a public test service, and shows an error if that service is down.
+
+## Callbacks
+
+`success(xhr)` is called for a status from 200 to 299, and `error(xhr)` for any other, including `0` when the
+network or CORS blocked the request. Both receive the `XMLHttpRequest`, so read the result from
+`xhr.response` and the status from `xhr.status`.
+
+`new Ajax(...)` also gives you the request as `ajax.xhr`, for example to call `abort()`. It is `null` for `JSONP`.
+
+## Notes
+
+- `data` must be an object. It is URL-encoded and sent as the body, so it reaches the server for `POST`,
+  `PUT` and `DELETE`. For `GET` it is **ignored**, so put the values in the URL yourself. A string `data`
+  is ignored too.
+- `headers` **replaces** the default `Content-type: application/x-www-form-urlencoded`. It is not merged
+  with it, so add that header back if you still need it.
+- A `url` that ends in `/` is rejected with "Not a valid URL."
+- `cors: true` sets `xhr.withCredentials`, which sends cookies. The server must then answer with
+  `Access-Control-Allow-Credentials: true` and a specific origin, not `*`. A request to a server that allows
+  any origin needs no option at all.
+- `JSONP` cannot report failures, because a `<script>` has no status: `success` and `error` are never called.
+  Each request adds a `<script>` to `<body>` and leaves it there. The callback name is added to the URL as it
+  is, so only pass a name you trust.
+
+## API
+
+See the generated [`Ajax` class reference](/api/classes/ajax/) for every option.

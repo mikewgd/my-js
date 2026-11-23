@@ -25,7 +25,11 @@ const check = (ok, message) => {
 };
 
 function load(file) {
-  const dom = new JSDOM('<!doctype html><html><body></body></html>', { runScripts: 'outside-only' });
+  // A real URL, not about:blank: Ajax refuses to run when `location.host` is empty (file://).
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', {
+    runScripts: 'outside-only',
+    url: 'http://localhost/'
+  });
   dom.window.eval(readFileSync(join(dist, file), 'utf8'));
   return dom.window;
 }
@@ -41,6 +45,68 @@ let bundles = 0;
 // e.g. that class-property arrow handlers survived compilation. One scenario per
 // component, keyed by folder name; add one when you port a component.
 const scenarios = {
+  // jsdom would make real requests, so XMLHttpRequest is replaced by a minimal fake on the
+  // window the bundle runs in. This proves the built code (not the TypeScript source) sends
+  // the request from the constructor, URL-encodes data, calls back, and cleans up after itself.
+  ajax(window) {
+    const { document, ML } = window;
+    const requests = [];
+
+    window.XMLHttpRequest = function () {
+      const listeners = [];
+      this.headers = {};
+      this.addEventListener = (type, cb) => listeners.push(cb);
+      this.removeEventListener = (type, cb) => {
+        const index = listeners.indexOf(cb);
+        if (index > -1) listeners.splice(index, 1);
+      };
+      this.open = (method, url) => {
+        this.opened = [method, url];
+      };
+      this.setRequestHeader = (name, value) => {
+        this.headers[name] = value;
+      };
+      this.send = (body) => {
+        this.body = body;
+      };
+      this.finish = (status) => {
+        this.readyState = 4;
+        this.status = status;
+        listeners.slice().forEach((cb) => cb());
+      };
+      requests.push(this);
+    };
+
+    const results = [];
+    const ajax = new ML.Ajax({
+      url: 'http://localhost/api',
+      method: 'post',
+      data: { a: 1, b: 'x y' },
+      success: (...args) => results.push(['success', args.length, args[0]]),
+      error: (...args) => results.push(['error', args.length, args[0]])
+    });
+
+    const xhr = requests[0];
+    check(Boolean(xhr), 'ajax: new ML.Ajax() did not send a request');
+    check(xhr.opened[0] === 'POST' && xhr.opened[1] === 'http://localhost/api', 'ajax: wrong method or url');
+    check(xhr.body === 'a=1&b=x%20y', 'ajax: data was not URL-encoded into the body');
+    check(ajax.xhr === xhr, 'ajax: ajax.xhr is not the XHR that was used');
+
+    xhr.finish(200);
+    check(results.length === 1 && results[0][0] === 'success', 'ajax: success was not called for status 200');
+    check(results[0][1] === 1 && results[0][2] === xhr, 'ajax: success was not called with only the xhr');
+    check(ML.El.Events.length === 0, 'ajax: the readystatechange listener was left in ML.El.Events');
+
+    new ML.Ajax({ url: 'http://localhost/api', error: (xhr2) => results.push(['error', 1, xhr2]) });
+    requests[1].finish(500);
+    check(results.length === 2 && results[1][0] === 'error', 'ajax: error was not called for status 500');
+
+    new ML.Ajax({ url: 'http://localhost/jsonp', method: 'JSONP', data: { n: 1 }, jsonpCallback: 'cb' });
+    const script = document.querySelector('script');
+    check(requests.length === 2, 'ajax: JSONP used an XHR');
+    check(script && script.getAttribute('src') === 'http://localhost/jsonp?n=1&callback=cb', 'ajax: wrong JSONP script url');
+  },
+
   modal({ document, ML }) {
     document.body.innerHTML =
       '<a href="#" id="open" rel="m" data-modal="width:700">open</a>' +

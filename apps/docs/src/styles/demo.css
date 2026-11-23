@@ -68,3 +68,34 @@
   display: block;
   max-width: 100%;
 }
+
+/* Ajax: one bordered box per request, with the response shown under it. */
+.demo-stage .ajax-example {
+  max-width: 500px;
+  margin-bottom: 1rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.25rem;
+  overflow: hidden;
+}
+
+.demo-stage .ajax-example-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  background: var(--sl-color-gray-6);
+}
+
+.demo-stage .ajax-example-head h4 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--sl-color-white);
+}
+
+.demo-stage .ajax-example pre {
+  margin: 0;
+  padding: 0.75rem;
+  min-height: 3.5rem;
+  overflow: auto;
+  border-top: 1px solid var(--sl-color-gray-5);
+}
