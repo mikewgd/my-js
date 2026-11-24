@@ -109,6 +109,40 @@ const scenarios = {
     check(script && script.getAttribute('src') === 'http://localhost/jsonp?n=1&callback=cb', 'ajax: wrong JSONP script url');
   },
 
+  // Animates real inline styles with short durations. This proves the built code chains, honors the
+  // settings of the constructor, waits for delay(), and runs overlapping animations independently.
+  // The unit tests cover the rest.
+  async animate(window) {
+    const { document, ML } = window;
+    document.body.innerHTML = '<div id="box" style="width:10px;height:10px"></div>';
+    const box = document.getElementById('box');
+    const done = [];
+
+    const animation = new ML.Animate(box, { duration: 60 });
+    const chained = animation
+      .to({ width: 100 }, {}, () => done.push('a'))
+      .delay(250)
+      .to({ height: 50 }, {}, () => done.push('b'));
+    check(chained === animation, 'animate: to() and delay() did not return the instance (chaining)');
+
+    // Only finishes this early if the 60ms of the constructor is used, not the 200ms default.
+    await sleep(140);
+    check(box.style.width === '100px' && done.join() === 'a', `animate: first animation did not finish on time: ${box.style.width} [${done}]`);
+    check(box.style.height === '10px', `animate: the call after delay(250) started early: ${box.style.height}`);
+
+    await sleep(300);
+    check(box.style.height === '50px' && done.join() === 'a,b', `animate: the call after delay() did not run: ${box.style.height} [${done}]`);
+
+    animation.to({ width: '+20' }, {}, () => done.push('c'));
+    animation.to({ height: '-10' }, {}, () => done.push('d'));
+    await sleep(200);
+    check(
+      box.style.width === '120px' && box.style.height === '40px',
+      `animate: overlapping relative animations ended at ${box.style.width} / ${box.style.height}`
+    );
+    check(done.slice(2).sort().join() === 'c,d', `animate: overlapping animations lost a callback: [${done}]`);
+  },
+
   // The bundle starts a Breakpoints itself when it loads, as the original did. This checks
   // that, then starts a second one with CSS in place and drives it by resizing the window.
   // The events are asynchronous, which is why scenarios are awaited.

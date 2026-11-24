@@ -18,13 +18,13 @@ This file is the working checklist. Run `npm run status` for a live count of wha
   `Events`) and wired into the classic-script build (see [Core helpers](#core-helpers)).
 - **Modal ported end to end as the reference example**: TypeScript class, SCSS, unit tests, a smoke
   scenario against the built bundle, a docs page with a live demo, and a generated API page.
-- **Ajax** and **Breakpoints** ported the same way (no SCSS: neither has styles). Quirks: see
+- **Ajax**, **Breakpoints** and **Animate** ported the same way (no SCSS: none has styles). Quirks: see
   [Known quirks](#known-quirks-backlog).
 - Docs site (Starlight + TypeDoc) building, with the built library served to the demos.
 
 **Not done:**
 
-- 4 of 7 components (animate, carousel, select, tooltip).
+- 3 of 7 components (carousel, select, tooltip).
 - The two new components (input, radiocheck): need a spec, see [New components](#new-components).
 - Docs pages for the other components.
 - Cutover (redirects, Netlify settings, branch cleanup).
@@ -347,6 +347,42 @@ Found while reading the legacy code or porting Modal. **Kept as-is on purpose** 
 - The original read each rule's `conditionText`, which I believe IE10 lacks, so it would have thrown there.
   The port reads `media.mediaText`. **Not verified** in IE. It also skips a stylesheet the browser will not
   let it read (cross-origin) instead of throwing.
+
+**Animate**
+
+- The settings given to the constructor were never used: `to()` always started from the defaults (checked: a
+  constructor `{duration: 700}` finished as fast as the default). Now they are the defaults for every `to()`,
+  and `to()` can override them per call. Pages that passed constructor settings and saw them ignored will now
+  see them applied; the old demo's easing select had no effect for this reason. **(fixed)**
+- The `delay` setting was accepted and never used. It is gone from the types, and passing it is still
+  ignored. **(dropped)**
+- An absolute target is eased from the value read on **every frame**, so the easing is applied to the
+  distance that is left, not to the whole move: "linear" from 0 to 100 over 400 ms is at 97px after 200 ms.
+  A relative target (`'+25'`) uses the start value and follows the curve exactly. Kept. Fixing it needs a
+  decision about what two overlapping animations of the same property should do.
+- Each `delay()` releases exactly one waiting `to()` and then holds the rest back again, so two `to()` calls
+  after one `delay()` leave the second waiting until another `delay()` comes. Kept.
+- Delays are counted from their own call, so they add up (`delay(1000)` then `delay(2000)` is one second
+  apart). Kept; the original notes documented it.
+- A negative number is relative, because the check is on the first character: `to({ left: -10 })` can never
+  mean "to -10". Kept.
+- Only px values and `opacity` work. Every other property is written as `<n>px`, so unitless ones such as
+  `z-index` cannot be animated (from reading the code). Kept.
+- Property names need hyphens. The current value is read with `getPropertyValue`, which only knows the
+  hyphenated name, so `marginLeft` reads as NaN and nothing happens. Kept.
+- A property whose current value or target is not a number (`auto`, a typo) is skipped. The original wrote
+  `NaNpx`, which the browser ignores, so the result is the same.
+- A target like `'100px'` did nothing in the original (the subtraction gave NaN); it is now accepted.
+  **(changed)**
+- `new ML.Animate()` with no element threw `TypeError: Cannot read properties of undefined`. It now throws
+  the usual "You can only animate a valid element on the page." **(fixed)**
+- `to()` and `delay()` still return the instance, so calls chain. (A draft port had lost this, which broke
+  the demo's sequence.) Overlapping animations still run independently, each with its own callback.
+- Your own easing function is accepted; the original silently used `linear`. **(added)**
+- A duration of 0 or less is treated as 1 ms; the original could compute a progress of NaN.
+- `validateSettings` was a public, undocumented method on every instance, and `delayCount` was counted and
+  never read. Both are gone. **(dropped)**
+- There is no way to cancel an animation or the delay queue. Kept.
 
 **Core**
 

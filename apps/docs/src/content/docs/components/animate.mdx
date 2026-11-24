@@ -1,0 +1,66 @@
+---
+title: Animate
+description: Animate CSS values with JavaScript.
+---
+
+import Demo from '../../../components/Demo.astro';
+import html from '../../../demos/animate.html?raw';
+import js from '../../../demos/animate.js?raw';
+
+Animate CSS values with JavaScript.
+
+- The built-in easings are `linear`, `elastic`, `quad`, `quint`, `circ`, `back` and `bounce`. You can also pass
+  your own function.
+- Animate a relative value with a string: `'+25'` or `'-25'` adds to or takes from the value the property has
+  when the animation starts.
+- `to()` animates CSS values. `delay()` holds back the animations that come after it. Both return the
+  animation, so calls chain.
+- One `Animate` is for one element. To animate several, make one for each.
+- It uses `requestAnimationFrame`. With CSS transitions most of this is obsolete, so use them when you can.
+
+## Demo
+
+<Demo html={html} js={js} />
+
+## Settings
+
+`new ML.Animate(element, settings)` takes the settings every animation of that element starts from.
+`to(props, settings, callback)` can override them for that one animation.
+
+| Setting    | Default    | What it is                                                                 |
+| ---------- | ---------- | -------------------------------------------------------------------------- |
+| `duration` | `200`      | the length of the animation, in ms                                         |
+| `easing`   | `'linear'` | the name of a built-in easing, or your own function from progress to value |
+
+A function is given the progress of the animation, from 0 to 1, and returns how far along the value should be,
+also from 0 to 1. It should return 0 for 0 and 1 for 1.
+
+```js
+var animation = new ML.Animate(el, { duration: 500, easing: 'bounce' });
+
+animation.to({ width: 100 }, {}, function () {
+  console.log('animation complete');
+});
+
+animation.to({ opacity: 0 }, { duration: 1000, easing: 'quad' });
+```
+
+## Notes
+
+- Delays are counted from the moment you call them, not from the end of the one before. For a second delay of
+  one second after a first of one second, pass `2000` (see the sequence in the demo).
+- Each `delay()` lets exactly one waiting `to()` through. In a chain that is what you want. Two `to()` calls
+  after one `delay()` leave the second waiting until another `delay()` comes.
+- Only px values, and `opacity`, can be animated. A number is the target, and a trailing `px` is accepted.
+  Anything that is not a number, such as `auto`, is left alone.
+- Property names are CSS names **with hyphens**: `'margin-left'`. A camelCase name such as `marginLeft` is
+  ignored.
+- A negative number counts as relative: `-10` means "10 less than now", not "to -10".
+- Animations on the same instance can overlap, and each has its own callback.
+- A target given as a number or a plain string is eased from the value the property has on each frame, so the
+  curve is steeper at the start than its name suggests. A relative target follows the curve exactly.
+- An animation cannot be cancelled once it has started.
+
+## API
+
+See the generated [`Animate` class reference](/api/classes/animate/) for every method and setting.

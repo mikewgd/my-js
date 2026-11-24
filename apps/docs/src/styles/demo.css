@@ -114,3 +114,33 @@
   font-family: var(--sl-font);
   font-weight: bold;
 }
+
+/* Animate: the controls and the playground. The box is positioned so that `left` can be animated. */
+.demo-stage .animate-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  justify-content: space-between;
+  max-width: 500px;
+  margin-bottom: 1rem;
+}
+
+.demo-stage .animate-header button {
+  margin: 0 0.25rem 0.25rem 0;
+}
+
+.demo-stage .animate-playground {
+  position: relative;
+  max-width: 400px;
+  height: 200px;
+  border: 2px solid var(--sl-color-gray-5);
+}
+
+.demo-stage .animate-box {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  width: 50px;
+  height: 50px;
+  background: var(--sl-color-accent);
+}
