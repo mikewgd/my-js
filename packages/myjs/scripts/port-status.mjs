@@ -25,7 +25,7 @@ const COMPONENTS = {
   bpEvent: 'breakpoints',
   carousel: 'carousel',
   modal: 'modal',
-  select: 'select',
+  select: 'dropdown', // the old bundle was select.js; the class is ML.Dropdown, and the component is named after it
   tooltip: 'tooltip'
 };
 

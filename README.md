@@ -6,8 +6,8 @@ Live documentation and demos: https://myjs.mikewgd.com
 Components use classic `<script>` tags (a global `ML`) or ES modules, and each ships as its own file, so
 you load only what you use.
 
-> **Work in progress.** This branch (`rearchitect`) is a rewrite of the original site. Four components
-> (Modal, the reference, Ajax, Breakpoints and Animate) are ported; the rest are in [`legacy/`](legacy) waiting to be ported.
+> **Work in progress.** This branch (`rearchitect`) is a rewrite of the original site. Five components
+> (Modal, the reference, Ajax, Breakpoints, Animate and Dropdown) are ported; the rest are in [`legacy/`](legacy) waiting to be ported.
 > See [MIGRATION.md](MIGRATION.md) for the plan, the checklist and the decisions.
 
 ## Repository layout

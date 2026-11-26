@@ -144,3 +144,71 @@
   height: 50px;
   background: var(--sl-color-accent);
 }
+
+/* Dropdown: the skin of the converted select. The library's CSS only hides the <select> and
+   positions the menu, so everything here is the page's. */
+.demo-stage .dropdown-row {
+  margin: 0 0 0.75rem;
+}
+
+.demo-stage .dropdown-row label {
+  margin-right: 0.25rem;
+}
+
+.demo-stage .dropdown {
+  font-size: 0.9rem;
+  vertical-align: middle;
+}
+
+.demo-stage .dropdown-link {
+  position: relative;
+  padding: 0 1.75rem 0 0.6rem;
+  line-height: 1.8;
+  border: 1px solid var(--sl-color-gray-4);
+  border-radius: 0.2rem;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-text);
+}
+
+/* The arrow, drawn with borders so that it needs no image. */
+.demo-stage .dropdown-link::after {
+  content: '';
+  position: absolute;
+  right: 0.6rem;
+  top: 50%;
+  margin-top: -0.15rem;
+  border: 0.3rem solid transparent;
+  border-top-color: currentColor;
+}
+
+.demo-stage .dropdown.focus .dropdown-link,
+.demo-stage .dropdown.active .dropdown-link {
+  border-color: var(--sl-color-accent);
+}
+
+.demo-stage .dropdown.disabled .dropdown-link {
+  opacity: 0.5;
+}
+
+.demo-stage .dropdown-menu {
+  border: 1px solid var(--sl-color-gray-4);
+  background: var(--sl-color-bg);
+}
+
+.demo-stage .dropdown-menu li a {
+  padding: 0 1.75rem 0 0.6rem;
+  line-height: 1.8;
+  color: var(--sl-color-text);
+}
+
+.demo-stage .dropdown-menu li a:hover,
+.demo-stage .dropdown-menu li.selected a {
+  background: var(--sl-color-accent);
+  color: var(--sl-color-black);
+}
+
+.demo-stage .dropdown-menu li.disabled a,
+.demo-stage .dropdown-menu li.disabled a:hover {
+  background: transparent;
+  color: var(--sl-color-gray-3);
+}

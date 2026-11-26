@@ -1,0 +1,80 @@
+---
+title: Dropdown
+description: Converts a select menu into a div menu dropdown.
+head:
+  - tag: link
+    attrs:
+      rel: stylesheet
+      href: /myjs/css/dropdown.css
+# Starlight's table of contents is a <div class="dropdown">, so the library's .dropdown rules would restyle it.
+tableOfContents: false
+---
+
+import Demo from '../../../components/Demo.astro';
+import html from '../../../demos/dropdown.html?raw';
+import js from '../../../demos/dropdown.js?raw';
+
+Converts a select menu into a menu made of `div`s, so that you can style it.
+
+- Every `<select>` on the page is converted, except those with the class `system`.
+- The `<select>` stays in the page, hidden off screen and marked with the class `js-styled`, so forms still
+  submit it. The custom select is added right after it.
+- Events bound to the `<select>` are called for the custom select too (see below).
+- `optgroup` and multiple selection are not supported.
+- It is not accessible yet: there is no keyboard support.
+
+## Demo
+
+<Demo html={html} js={js} />
+
+## Converting the page
+
+- **With a `<script>` tag**, the page is converted when the DOM is ready. `ML.Dropdown` is a function: call
+  `ML.Dropdown()` to convert the `<select>`s you added since. The ones that are already converted are left
+  alone, so it is safe to call as often as you like. The demo's "add a select" button does this.
+- **With modules**, create one `Dropdown` and call `init()`. Call `init()` again after adding `<select>`s, in
+  the same way. `destroy()` removes the custom selects and every listener, and gives the `<select>`s back.
+
+## The markup it creates
+
+```html
+<div class="dropdown" data-value="apple" style="width: 114px;">
+  <a href="#" class="dropdown-link" tabindex="-1" data-index="0">Apple</a>
+  <ul class="dropdown-menu">
+    <li data-value="apple" data-index="0"><a href="#" tabindex="-1">Apple</a></li>
+    <li data-value="orange" data-index="1"><a href="#" tabindex="-1">Orange</a></li>
+    <li class="disabled" data-value="kiwi" data-index="2"><a href="#" tabindex="-1">Kiwi</a></li>
+  </ul>
+</div>
+```
+
+The library's CSS only hides the `<select>` and positions the menu. The colors, borders and the arrow are up to
+your page. The classes `focus` and `active` are set on `.dropdown` while it has focus and while it is open, and
+`selected` on the `<li>` of the current option.
+
+## Events
+
+Handlers that you bind to the `<select>` with `ML.El.evt` (or `evt` from the core) **before it is converted** are
+called for the custom select as well: `focus`, `blur`, `change` and `click` (when the menu opens).
+
+- They are called with **no arguments**, so read the value from the `<select>` (see the demo).
+- Only the last handler of each type is called.
+- A `focus` or `blur` handler runs twice when the `<select>` itself gets the event: once for the browser event
+  and once for the custom select.
+- Handlers bound after the conversion are not known to it.
+
+## Notes
+
+- The width of the custom select is measured once, when it is created, from the width of its menu. Create it
+  when the `<select>` is visible and your styles are loaded: a `<select>` that is hidden at that moment gets a
+  width of `1px`.
+- It removes the whitespace-only text nodes from the parent of the `<select>`, so that no gaps appear between
+  inline elements.
+- A disabled `<select>` or option can not be chosen. A disabled option does not close the menu when clicked.
+- It converts **every** `<select>` on the page, so give the ones you want to keep the class `system`.
+- The class names are generic: `.dropdown`, `.dropdown-link` and `.dropdown-menu`. Do not load its CSS next to a
+  framework that uses the same names (Bootstrap's dropdown does): the rules would reach that framework's markup.
+
+## API
+
+See the generated [`Dropdown` class reference](/api/classes/dropdown/) for every method.

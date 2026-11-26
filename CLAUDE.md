@@ -89,7 +89,8 @@ support is intentional for now; see "Drop IE10" in `MIGRATION.md` for what remov
 
 Port **1:1 first** (same names, same behavior), record oddities in the quirks backlog in `MIGRATION.md`,
 and fix them deliberately afterwards. Keep old bundle names (`ajax`, `animate`, `breakpoints`, `carousel`,
-`modal`, `select`, `tooltip`) so existing `<script src>` tags keep working.
+`modal`, `tooltip`) so existing `<script src>` tags keep working. The one exception is the old `select` bundle,
+now `dropdown` (named after `ML.Dropdown`).
 
 ### Tests
 
@@ -105,7 +106,9 @@ Astro Starlight. One MDX page per component in `src/content/docs/components/`. L
 exactly the code that runs. The API reference is generated at build time by `starlight-typedoc` from the
 library's TSDoc into `src/content/docs/api/` (gitignored). `integrations/myjs-assets.mjs` serves
 `packages/myjs/dist` at `/myjs/js` and `/myjs/css` in dev and copies it into the build; every page loads
-`ml.js` and `myjs.css`. Library CSS is structure only; all demo theming is in `src/styles/demo.css`.
+`ml.js`, but **not** the CSS: a page that needs a component's CSS adds `/myjs/css/<name>.css` with a `head`
+entry in its frontmatter (see `components/modal.mdx`), because the library's generic class names (`.dropdown`)
+collide with Starlight's. Library CSS is structure only; all demo theming is in `src/styles/demo.css`.
 Use TSDoc (`@param name - text`, no `{Type}`); an `@example` title line must be plain text.
 
 Starlight wraps page content in `isolation: isolate` (one stacking context), so anything the library

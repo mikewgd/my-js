@@ -143,6 +143,43 @@ const scenarios = {
     check(done.slice(2).sort().join() === 'c,d', `animate: overlapping animations lost a callback: [${done}]`);
   },
 
+  // The bundle converts the page when the DOM is ready, and `ML.Dropdown` is a function that converts
+  // the <select>s added since, as the original's was. Drives the built code: convert, open, choose,
+  // call again, and the handler bound to the <select> before it was converted.
+  async dropdown(window) {
+    const { document, ML } = window;
+    check(typeof ML.Dropdown === 'function', 'dropdown: ML.Dropdown is not a function');
+
+    await sleep(50);
+    document.body.innerHTML =
+      '<select id="s" name="s"><option value="a">Apple</option><option value="b" selected>Banana</option></select>';
+    let changes = 0;
+    ML.El.evt(document.getElementById('s'), 'change', () => changes++);
+
+    ML.Dropdown();
+    const custom = document.querySelector('.dropdown');
+    check(custom && custom.previousElementSibling.id === 's', 'dropdown: ML.Dropdown() did not add a custom select after the <select>');
+    check(document.getElementById('s').classList.contains('js-styled'), 'dropdown: the <select> was not marked js-styled');
+
+    custom.querySelector('.dropdown-link').click();
+    check(custom.className === 'dropdown focus active', `dropdown: the link did not open the menu: ${custom.className}`);
+
+    custom.querySelector('li[data-value="a"] a').click();
+    check(document.getElementById('s').value === 'a', 'dropdown: choosing an option did not change the <select>');
+    check(custom.querySelector('.dropdown-link').innerHTML === 'Apple', 'dropdown: the link did not show the chosen option');
+    check(custom.className === 'dropdown', `dropdown: the menu did not close: ${custom.className}`);
+    check(changes === 1, `dropdown: the change handler of the <select> was called ${changes} times, not 1`);
+
+    ML.Dropdown();
+    check(document.querySelectorAll('.dropdown').length === 1, 'dropdown: calling ML.Dropdown() again converted the <select> twice');
+
+    const added = document.createElement('select');
+    added.innerHTML = '<option>New</option>';
+    document.body.appendChild(added);
+    ML.Dropdown();
+    check(document.querySelectorAll('.dropdown').length === 2, 'dropdown: ML.Dropdown() did not convert a <select> added later');
+  },
+
   // The bundle starts a Breakpoints itself when it loads, as the original did. This checks
   // that, then starts a second one with CSS in place and drives it by resizing the window.
   // The events are asynchronous, which is why scenarios are awaited.

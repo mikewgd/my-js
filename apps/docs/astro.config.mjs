@@ -20,8 +20,27 @@ export default defineConfig({
       // The live demos run the real built library, so every page loads it. The
       // script is deliberately not deferred: demo scripts run inline right after
       // their markup and need `ML` to exist already.
+      //
+      // The library's CSS is NOT loaded here. Its class names are generic (`.dropdown`), and Starlight
+      // uses some of them itself: the all-in-one `myjs.css` made Starlight's mobile table of contents
+      // (a `<div class="dropdown">`) 94px wide on every page. A page that needs component CSS loads
+      // only that file, with a `head` entry in its frontmatter (see components/modal.mdx).
       head: [
-        { tag: 'link', attrs: { rel: 'stylesheet', href: '/myjs/css/myjs.css' } },
+        // `ml.js` converts every <select> on the page, which is what Dropdown does, and that would
+        // replace Starlight's own theme picker on every page. This gives each <select> outside a demo
+        // the class `system`, the library's opt-out. It has to come first: DOMContentLoaded listeners
+        // run in the order they were added, and `ml.js` adds its own when it loads.
+        {
+          tag: 'script',
+          content:
+            "document.addEventListener('DOMContentLoaded', function () {" +
+            " var selects = document.querySelectorAll('select');" +
+            ' for (var i = 0; i < selects.length; i++) {' +
+            " if (!selects[i].closest('.demo-stage')) { selects[i].classList.add('system'); }" +
+            ' }' +
+            '});'
+        },
+
         { tag: 'script', attrs: { src: '/myjs/js/ml.js' } }
       ],
 
