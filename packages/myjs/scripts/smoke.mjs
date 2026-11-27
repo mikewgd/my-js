@@ -180,6 +180,52 @@ const scenarios = {
     check(document.querySelectorAll('.dropdown').length === 2, 'dropdown: ML.Dropdown() did not convert a <select> added later');
   },
 
+  // Checks the wiring of the built code in jsdom, which has no layout: positions are checked in a real
+  // browser by test-browser/tooltip.browser.mjs. jsdom cannot compute a pseudo-element, which the
+  // tooltip reads the size of its arrow from, so that is stubbed.
+  tooltip(window) {
+    const { document, ML } = window;
+    const original = window.getComputedStyle;
+    window.getComputedStyle = (el, pseudo) => (pseudo ? { getPropertyValue: () => '7px' } : original.call(window, el));
+
+    document.body.innerHTML =
+      '<a id="a" href="#" rel="t1" data-tooltip="align:top">A</a>' +
+      '<a id="b" href="#" data-tooltip="" title="From the title">B</a>' +
+      '<div class="tooltip" id="t1"><div class="tooltip-content"><p>One</p></div></div>';
+
+    const opened = [];
+    document.addEventListener('tooltip.opened', (e) => opened.push(e.detail));
+
+    const tooltips = new ML.Tooltip({ width: 220 });
+    tooltips.init();
+
+    const a = document.getElementById('a');
+    const b = document.getElementById('b');
+    const t1 = document.getElementById('t1');
+    const event = (type) => new window.MouseEvent(type, { bubbles: true });
+
+    check(b.getAttribute('data-title') === 'From the title' && !b.hasAttribute('title'), 'tooltip: the title was not moved to data-title');
+    check(document.querySelectorAll('.tooltip').length === 2, 'tooltip: no tooltip was made from the title');
+
+    a.dispatchEvent(event('mouseover'));
+    check(t1.classList.contains('active') && t1.classList.contains('tooltip-top-align'), 'tooltip: hovering the link did not open the tooltip, aligned top');
+    check(t1.style.width === '220px', `tooltip: the width of the constructor was not used: ${t1.style.width}`);
+    check(opened.length === 1 && opened[0].tooltip === t1 && opened[0].options.width === 220, 'tooltip: tooltip.opened was not fired once, with the options');
+
+    a.dispatchEvent(event('mouseout'));
+    check(!t1.classList.contains('active'), 'tooltip: leaving the link did not close the tooltip');
+
+    b.dispatchEvent(event('mouseover'));
+    check(document.querySelector('.tooltip.active p').textContent === 'From the title', 'tooltip: the tooltip made from the title did not open');
+
+    tooltips.destroy();
+    check(b.getAttribute('title') === 'From the title' && !b.hasAttribute('rel'), 'tooltip: destroy() did not give back the title');
+    check(document.querySelectorAll('.tooltip').length === 1, 'tooltip: destroy() did not remove the tooltip made from the title');
+    check(ML.El.Events.length === 0, `tooltip: destroy() left ${ML.El.Events.length} listeners in ML.El.Events`);
+
+    window.getComputedStyle = original;
+  },
+
   // The bundle starts a Breakpoints itself when it loads, as the original did. This checks
   // that, then starts a second one with CSS in place and drives it by resizing the window.
   // The events are asynchronous, which is why scenarios are awaited.

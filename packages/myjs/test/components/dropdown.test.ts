@@ -205,13 +205,26 @@ describe('opening and closing', () => {
     expect($('.dropdown').className).toBe('dropdown');
   });
 
-  it('sizes the menu to the room below it, and marks the current option', () => {
+  it('marks the current option', () => {
     start(FRUITS);
 
     link().click();
 
-    expect($('.dropdown-menu').style.maxHeight).toBe(window.innerHeight - 20 + 'px');
     expect($$('.dropdown li')[1].className).toBe('selected');
+  });
+
+  // The original used offsetTop, a position on the page, so the menu was too short as soon as the page was scrolled.
+  it('sizes the menu to the room below the link in the window, wherever the page is scrolled', () => {
+    start(FRUITS);
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 700 });
+    Object.defineProperty($('.dropdown'), 'offsetTop', { configurable: true, value: 1200 });
+    Object.defineProperty($('.dropdown-link'), 'offsetHeight', { configurable: true, value: 24 });
+    $('.dropdown').getBoundingClientRect = () => ({ top: 300 }) as DOMRect;
+
+    link().click();
+
+    // 700 (the window) - 300 (the top of the dropdown in the window) - 24 (the link) - 20 (a margin)
+    expect($('.dropdown-menu').style.maxHeight).toBe('356px');
   });
 
   it('closes when the page is clicked elsewhere', () => {

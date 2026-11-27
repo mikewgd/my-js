@@ -1,0 +1,37 @@
+<ul class="tooltip-list">
+  <li>
+    <a href="#" rel="demo-tooltip" data-tooltip="">Default settings</a>
+    <span> &ndash; Default settings (width and align).</span>
+  </li>
+  <li>
+    <a href="#" rel="demo-tooltip" data-tooltip="align:bottom">Set align</a>
+    <span> &ndash; Default width and a set align (bottom).</span>
+  </li>
+  <li>
+    <a href="#" rel="demo-tooltip" data-tooltip="width:300">Set width</a>
+    <span> &ndash; 300px width and the default align.</span>
+  </li>
+  <li>
+    <a href="#" rel="demo-tooltip" data-tooltip="align:top:width:400">Settings applied</a>
+    <span> &ndash; 400px width and a set align (top).</span>
+  </li>
+  <li class="tooltip-smart">
+    <a href="#" rel="demo-tooltip" data-tooltip="smart:true">Smart</a>
+    <span>Smart &ndash; the link is at the right edge, so the tooltip would leave the window: it moves to a side that fits.</span>
+  </li>
+  <li>
+    <a href="#" rel="demo-tooltip" data-tooltip="delay:true:delayTime:1500">Delay</a>
+    <span> &ndash; stays open for 1.5 seconds after the mouse leaves.</span>
+  </li>
+  <li>
+    <a href="#" data-tooltip="width:180" title="Hello, I was made from the title.">Dynamic tooltip</a>
+    <span> &ndash; made from the <code>title</code>, with no markup.</span>
+  </li>
+</ul>
+
+<div class="tooltip" id="demo-tooltip">
+  <div class="tooltip-content">
+    <h4>Hello! I am a tooltip</h4>
+    <p>I'm some text about the tooltip.</p>
+  </div>
+</div>

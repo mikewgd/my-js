@@ -151,6 +151,15 @@
   margin: 0 0 0.75rem;
 }
 
+.demo-stage .dropdown-row span {
+  margin-left: .5rem;
+}
+
+.demo-stage .dropdown-row button {
+  margin-right: .5rem;
+  font-size: 12px;
+}
+
 .demo-stage .dropdown-row label {
   margin-right: 0.25rem;
 }
@@ -170,15 +179,23 @@
   color: var(--sl-color-text);
 }
 
-/* The arrow, drawn with borders so that it needs no image. */
+/* The arrow: a chevron drawn with two borders, so it needs no image. It points up while the menu is open. */
 .demo-stage .dropdown-link::after {
   content: '';
   position: absolute;
-  right: 0.6rem;
+  right: 0.75rem;
   top: 50%;
-  margin-top: -0.15rem;
-  border: 0.3rem solid transparent;
-  border-top-color: currentColor;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-top: -0.4rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.demo-stage .dropdown.active .dropdown-link::after {
+  margin-top: -0.1rem;
+  transform: rotate(-135deg);
 }
 
 .demo-stage .dropdown.focus .dropdown-link,
@@ -211,4 +228,61 @@
 .demo-stage .dropdown-menu li.disabled a:hover {
   background: transparent;
   color: var(--sl-color-gray-3);
+}
+
+.demo-stage .tooltip-smart a {
+  float: right;
+  margin-left: 1rem;
+}
+
+/* Tooltip: the skin. Not scoped under .demo-stage: a tooltip made from a title is added to <body>. The
+   library's CSS only positions the tooltip and draws the arrow (a rotated square), so the box, the
+   border and the arrow's colors are the page's. The margins nudge the arrow over the border. */
+.tooltip-content {
+  padding: 0.5rem;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-text);
+  border: 2px solid var(--sl-color-gray-4);
+  font-family: var(--sl-font);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.tooltip-content h4 {
+  margin: 0 0 0.25rem;
+  font-size: 1.1rem;
+  color: var(--sl-color-white);
+}
+
+.tooltip-content p {
+  margin: 0;
+}
+
+/* The arrow is a rotated square. The library removes two of its borders on each side (`.tooltip-top-align:after
+   { border-left: 0; border-top: 0 }` and so on), which leaves a chevron that joins the border of the box. This
+   rule has no specificity (`:where`), so those always win, whichever stylesheet comes last. A plain `.tooltip:after
+   { border: ... }` came out later and brought all four borders back: a diamond. */
+:where(.tooltip):after {
+  background: var(--sl-color-bg);
+  border: 2px solid var(--sl-color-gray-4);
+}
+
+.tooltip-top-align:after {
+  margin-left: -3px;
+  margin-bottom: -4px;
+}
+
+.tooltip-bottom-align:after {
+  margin-left: -3px;
+  margin-top: -4px;
+}
+
+.tooltip-left-align:after {
+  right: -4px;
+  margin-top: -3px;
+}
+
+.tooltip-right-align:after {
+  left: -4px;
+  margin-top: -3px;
 }

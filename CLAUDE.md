@@ -18,6 +18,7 @@ npm run dev          # library rebuild-on-change + docs dev server (concurrently
 npm run check        # typecheck, lint, tests, build:lib, then verify (ES5 check + smoke). Run before committing
 npm run build        # library, then docs (apps/docs/dist). Library must build first
 npm run status       # legacy vs ported progress
+npm run test:browser # tests that need a real browser, in Chrome, against the built library (not part of check)
 ```
 
 One test file, or tests matching a name, from the repo root:
@@ -97,7 +98,10 @@ now `dropdown` (named after `ML.Dropdown`).
 Vitest + jsdom, in `packages/myjs/test/` (mirrors `src/`, own `tsconfig.json` so tests may use modern APIs).
 `scripts/smoke.mjs` loads the **built** bundles (plain and minified) in jsdom and runs one behavior scenario
 per component, because the unit tests only exercise the TypeScript source, not Babel's output. Add a
-scenario when you port a component.
+scenario when you port a component. jsdom has no layout (every `offsetWidth` is 0), so anything that measures,
+scrolls or hit-tests goes in `packages/myjs/test-browser/` instead: a small dependency-free client that drives
+the installed Chrome over the DevTools protocol (`npm run test:browser`, after `npm run build:lib`; it skips
+without Chrome).
 
 ### Docs site (`apps/docs`)
 

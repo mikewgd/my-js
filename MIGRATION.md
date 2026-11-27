@@ -18,13 +18,13 @@ This file is the working checklist. Run `npm run status` for a live count of wha
   `Events`) and wired into the classic-script build (see [Core helpers](#core-helpers)).
 - **Modal ported end to end as the reference example**: TypeScript class, SCSS, unit tests, a smoke
   scenario against the built bundle, a docs page with a live demo, and a generated API page.
-- **Ajax**, **Breakpoints**, **Animate** and **Dropdown** ported the same way. Ajax, Breakpoints and Animate have no
+- **Ajax**, **Breakpoints**, **Animate**, **Dropdown** and **Tooltip** ported the same way. Ajax, Breakpoints and Animate have no
   SCSS (no styles). Quirks: see [Known quirks](#known-quirks-backlog).
 - Docs site (Starlight + TypeDoc) building, with the built library served to the demos.
 
 **Not done:**
 
-- 2 of 7 components (carousel, tooltip).
+- 1 of 7 components (carousel).
 - The two new components (input, radiocheck): need a spec, see [New components](#new-components).
 - Docs pages for the other components.
 - Cutover (redirects, Netlify settings, branch cleanup).
@@ -63,6 +63,7 @@ Run from the repo root.
 | `npm run check` | typecheck, lint, tests, library build, ES5 check + smoke test. Run before committing |
 | `npm run build` | library, then docs site (`apps/docs/dist`) |
 | `npm run status` | what is left to port, from `legacy/` vs `src/` |
+| `npm run test:browser` | tests that need a real browser (layout, scrolling), in Chrome, against the built library. Needs Chrome and skips without it; run `npm run build:lib` first. Not part of `check` |
 | `npm run test:watch -w @mikewgd/myjs` | vitest in watch mode |
 
 ## Decisions, and why
@@ -227,7 +228,7 @@ What is enforced, and where it stops. Every row was checked with probe snippets 
 | --- | --- | --- |
 | `tsconfig` `lib: ES5 + DOM` | nothing of this. TypeScript 6.0.3's `lib.dom.d.ts` includes the whole ES2015 lib, so `Object.assign`, `Array.from`, `Promise` and `Number.isNaN` all compile. They only error once `"DOM"` is removed from `lib`. | everything below |
 | `eslint-plugin-compat` | Web globals and ES built-ins missing from `browserslist`: `Promise`, `Map`, `Symbol`, `Object.assign`, `Array.from`, and methods on **literals** (`[1].includes(1)`) | anything called directly in an `if (...)` condition (that is how `if (!Number.isNaN(x))` got through), methods on **variables** (`list.includes(x)`: it has no types), and DOM methods (`el.closest()`) |
-| explicit lint rules (`eslint.config.js`) | `#private`, `classList.toggle(x, bool)`, `new Event()`, `.remove()` with no arguments, spread that compiles to `concat` (see [Spread](#spread)), `closest`, `matches`, `dataset`, `append`, `prepend`, `replaceWith`, and every ES2015+ static and method name on the list (`Number.isNaN`, `Object.assign`, `.includes`, `.find`...), also inside `if (...)` | anything not on the list. Method names match on **any** object. `normalize`, `fill` and `repeat` are left off because IE10 has DOM members with those names |
+| explicit lint rules (`eslint.config.js`) | `#private`, `classList.toggle(x, bool)`, `globalThis` (ES2020; found when it passed typecheck and lint), `new Event()`, `.remove()` with no arguments, spread that compiles to `concat` (see [Spread](#spread)), `closest`, `matches`, `dataset`, `append`, `prepend`, `replaceWith`, and every ES2015+ static and method name on the list (`Number.isNaN`, `Object.assign`, `.includes`, `.find`...), also inside `if (...)` | anything not on the list. Method names match on **any** object. `normalize`, `fill` and `repeat` are left off because IE10 has DOM members with those names |
 | `es-check es5` + `--checkFeatures` | ES2015+ **syntax** in the output; some built-ins | partial: on a probe it missed `Object.assign` and `Array.from` |
 
 When you hit another IE10 gap, add it to the explicit rules in `packages/myjs/eslint.config.js`.
@@ -426,6 +427,57 @@ Found while reading the legacy code or porting Modal. **Kept as-is on purpose** 
   `myjs.css`, and turns the table of contents off on the Dropdown page. The library itself is unchanged.
 - Dead IE8 code is gone: `window.event`, the `preventDefault` check, and the `return false` of the listeners.
   **(dropped)**
+- The `max-height` of the menu was `window height - div.offsetTop - link height - 20`, where `offsetTop` is the
+  position on the **page**, not in the window. Scrolled down the page, the menu got shorter the further you
+  scrolled: in real Chrome, 491px of room below the link at scroll 400 gave a 91px menu (4 of 12 rows), and at
+  the bottom of a long page, one row. It is now measured in the window with `getBoundingClientRect()`.
+  **(fixed)**
+
+**Tooltip**
+
+- `smart: true` could **freeze the page**. `collides` compared the tooltip's position on the page with
+  rectangles the size of the window, so once the page was scrolled a little (300 to 900px, in real Chrome) the
+  tooltip seemed to collide on every side, and the loop that tried the alignments never ended. Far down the
+  page (2000px) it never collided, so smart did nothing. It also looped for ever when nothing fits. Now the
+  position in the window is used, and the loop is bounded: each alignment once at the width asked for, again at
+  the default width, then back to what was asked for. A touching edge now counts as fitting (it counted as a
+  collision, from reading the code). **(fixed)**
+- `data-tooltip="smart:false"` turned smart mode **on**: the options were never validated, so `"false"` stayed
+  a string, and a string is truthy. This is what froze a page in jsdom too. They are validated now: numbers,
+  booleans, `align` (case does not matter), and a value that is not valid becomes the default. **(fixed)**
+- The settings given to the constructor were never used (`{width: 300}` gave 150px, and `{delay: true}` did not
+  delay). They are now the defaults for every tooltip, and `data-tooltip` overrides them. **(fixed)**
+- `tooltip.opened` was fired for every alignment that smart mode tried (twice for one move). It is fired once,
+  after the tooltip is placed. **(fixed)**
+- Tooltips made from a `title` got their id from `new Date().getTime()`, so elements made in the same
+  millisecond shared one: 30 of them got **2** ids in Chrome, and all showed the first one's text. The ids are
+  `MLTooltip-<n>`, from a counter. **(fixed)**
+- The text of a `title` was put in as HTML, so a title with a tag in it made an element. It is text now.
+  **(fixed)**
+- The documented `tooltips.show('unique-id1', {...})` threw, because `show` needs the link the tooltip is
+  placed next to, not an id; and `show(link)` without options threw `Parameters must be objects.`. The docs
+  now say the link, and the options are optional. **(changed)**
+- Hovering an element **inside** the link (an icon) throws, because the `rel` and `data-tooltip` are read from
+  the element under the mouse. Kept, like the same quirk in Modal (`e.currentTarget` is the fix for both). The
+  error is now "Element can't be found." instead of a `TypeError` about `null.split`.
+- Moving the mouse to another link while a delayed hide is waiting cancels the hide, so both tooltips stay
+  open until the mouse leaves the second one, which closes every tooltip. Kept.
+- `destroy()` now cancels a delayed hide that is waiting (the timer leaked), keeps the settings of the
+  constructor for the next `init()`, and does not look for a tooltip for every link (the original threw for a
+  link whose `rel` pointed nowhere, from reading the code). **(fixed)**
+- An `init()` that throws, for an element with neither a `rel` nor a `title`, used to leave the titles of the
+  tooltips it had already made taken. It gives them back. **(fixed)**
+- `smart` only looks at the **window**. It does not know about a fixed header, a side navigation or anything
+  else drawn over the page, so a tooltip can end up under it (the docs site's sidebar and header did this to the
+  demo) or over it. Kept: the original documented the same. A tooltip that lives inside a stacking context (the
+  Starlight content has `isolation: isolate`) is drawn under whatever is outside it, so the docs demo moves its
+  tooltip to `<body>`. If it is wanted, an option naming the elements to avoid (a selector) can be added to
+  the `fit()` step of `tooltip.ts`, which already tries each side.
+- The vertical position of a `left` or `right` tooltip is `|height / 2 - top - linkHeight| - arrow`, which
+  centers it on a link about 16px high (measured in Chrome: within 8px). Taller links are off. `left` uses a
+  fixed `7` where `right` uses the size of the arrow, which is the same while the arrow is 7px. Kept.
+- The documented `arrow` option never existed. Dropped.
+- Mouse only: no keyboard or focus support. Kept; documented.
 
 **Core**
 
@@ -514,13 +566,14 @@ Do these when the branch is ready to replace `master`.
   instead of self-contained scripts. If a component ever imports another component, add a `requires`
   field to the manifest.
 - **Real-browser tests.** jsdom has no layout, and a real Chrome check found two Modal bugs it could not
-  see (stacking and overlay position). `playwright-core` driving an already-installed Chrome
-  (`executablePath`) worked without downloading browsers. A Playwright test per component docs page
-  (open it, check what is on top and what is covered, scrolled and not) is the next testing step.
-  **Decided: add the first one when** `tooltip` **is ported**, for its collision logic, which jsdom cannot
-  test (the helpers it uses read `offsetWidth`/`offsetLeft`, which are always 0 there). `carousel`
-  measures slides the same way. Decide then whether to extend it to the rest. Until then, **check every
-  overlay-type component (tooltip, dropdown, carousel) by eye on its docs page**.
+  see (stacking and overlay position). **Done for `tooltip`** (2026-11-27): `npm run test:browser` runs
+  `packages/myjs/test-browser/*.browser.mjs` in the installed Chrome, against the built `dist/`. It is a small
+  dependency-free client for the DevTools protocol (`cdp.mjs`), not `playwright-core`, which would add a
+  dependency for about 100 lines. It can move the real mouse, and a watchdog turns an infinite loop into a
+  failed test. It needs Chrome and skips without it, so it is not part of `npm run check`. Next: decide whether
+  `carousel` gets one (it measures slides the same way), and whether a docs-page check, like the sweep of every
+  page that found the Dropdown problems, belongs here. Until then, **check every overlay-type component
+  (dropdown, carousel) by eye on its docs page**.
 - **Renames and fixes** from the quirks backlog, after the port.
 - **Drop IE10.** **Decided 2026-11-23: keep IE10 support for now.** The ES5 output, the lint rules above and
   the IE-only code paths all stay on purpose. When it is time to remove IE10 from the supported list, do it as

@@ -140,6 +140,11 @@ export default defineConfig([
             'This spread compiles to [].concat(x), which is only right for a real array: [...nodeList] gives [nodeList]. Use nodeArr(x) or a.concat(b). (A lone f(...args) is fine.)'
         }
       ],
+      'no-restricted-globals': [
+        'error',
+        // Found by accident: it passed typecheck and eslint-plugin-compat, and would throw in IE10.
+        { name: 'globalThis', message: 'globalThis is ES2020 and does not exist in IE10. Use window.' }
+      ],
       'no-restricted-properties': [
         'error',
         { property: 'closest', message: 'Element.closest() does not exist in IE10. Walk up parentNode instead.' },

@@ -18,6 +18,7 @@
     "typecheck": "npm run typecheck -w @mikewgd/myjs",
     "lint": "npm run lint -w @mikewgd/myjs",
     "test": "npm run test -w @mikewgd/myjs",
+    "test:browser": "npm run test:browser -w @mikewgd/myjs",
     "verify": "npm run verify -w @mikewgd/myjs",
     "status": "npm run status -w @mikewgd/myjs",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build:lib && npm run verify"

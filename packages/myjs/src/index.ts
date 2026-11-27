@@ -5,3 +5,4 @@ export * from './components/modal';
 export * from './components/breakpoints';
 export * from './components/animate';
 export * from './components/dropdown';
+export * from './components/tooltip';

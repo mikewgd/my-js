@@ -301,7 +301,9 @@ export class Dropdown {
         this.closeAll(div);
 
         toggleClass(div, 'active');
-        menu.style.maxHeight = window.innerHeight - div.offsetTop - link.offsetHeight - 20 + 'px';
+        // The room below the link, in the window. (The original used `div.offsetTop`, a position on the page,
+        // so the menu was only the right height when the page was scrolled to the top.)
+        menu.style.maxHeight = window.innerHeight - div.getBoundingClientRect().top - link.offsetHeight - 20 + 'px';
 
         // Adds selected to the currently selected item. A select with no options has none.
         const index = data(target, 'index');

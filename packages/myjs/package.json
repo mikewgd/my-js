@@ -42,6 +42,7 @@
     "check:es5": "es-check es5 \"dist/global/*.js\" --checkFeatures && es-check es5 \"dist/esm/**/*.js\" --module",
     "smoke": "node scripts/smoke.mjs",
     "verify": "npm run check:es5 && npm run smoke",
+    "test:browser": "node test-browser/run.mjs",
     "status": "node scripts/port-status.mjs"
   },
   "devDependencies": {
