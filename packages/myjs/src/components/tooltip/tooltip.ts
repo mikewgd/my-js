@@ -176,10 +176,14 @@ function resolveOptions(base: ResolvedTooltipOptions, params?: object): Resolved
  * });
  * ```
  */
+
+// TODO: Any other enhancements you would suggest?
+
 export class Tooltip {
   private options: ResolvedTooltipOptions;
   private tooltips: TooltipElement[] = [];
-  // TODO change this to allow more than just <a>
+  // TODO: change this to allow more than just <a>.
+  // NOTE: Also not crazy about the name `tips` does that make sense?
   private tips: HTMLAnchorElement[] = [];
   private delayTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -200,13 +204,14 @@ export class Tooltip {
   init(): void {
     this.destroy();
 
+    // NOTE: How come not in constructor?
     this.tips = $qAll<HTMLAnchorElement>('[data-tooltip]');
 
     this.tips.forEach((tip) => {
       if (isUndef(tip.rel, true)) {
         if (tip.title) {
           dynamicCount++;
-          tip.rel = 'MLTooltip-' + dynamicCount;
+          tip.rel = `MLTooltip-${dynamicCount}`;
           this.createTooltip(tip);
         } else {
           // Gives back the titles of the tooltips made so far.
@@ -327,7 +332,7 @@ export class Tooltip {
     const tooltip = $q<TooltipElement>('#' + tip.rel);
     const resolved = resolveOptions(this.options, options);
 
-    // TODO Should `options` handle this? Not sure if I need to
+    // TODO: Should `options` handle this? Not sure if I need to
     // attach an object to the HTML element.
     tooltip.MLTooltip = resolved;
     addClass(tooltip, 'active');
@@ -349,8 +354,6 @@ export class Tooltip {
    * looped forever here.
    */
   private fit(tip: HTMLAnchorElement, tooltip: TooltipElement, options: ResolvedTooltipOptions): void {
-    // NOTE I do not remember what this does?
-    // NOTE I dont know why width is a boolean?
     for (let round = 0; round < 2; round++) {
       if (round === 1) {
         this.place(tip, tooltip, options.align, DEFAULTS.width);
@@ -379,7 +382,7 @@ export class Tooltip {
     }
 
     removeClass(tooltip, ALIGNMENT_CLASSES.join(' '), true);
-    addClass(tooltip, 'tooltip-' + align + '-align');
+    addClass(tooltip, `tooltip-${align}-align`);
     this.setPosition(tip, tooltip, align);
   }
 

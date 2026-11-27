@@ -34,6 +34,9 @@ interface OptionState {
   text: string;
 }
 
+// NOTE (GLOBAL): Are we not doing comments for private functions? I dont
+// see comments for each function
+
 function isBridged(type: string): type is BridgedType {
   return type === 'click' || type === 'focus' || type === 'blur' || type === 'change';
 }
@@ -78,6 +81,9 @@ function isBridged(type: string): type is BridgedType {
  * </div>
  * ```
  */
+
+// TODO: Any enhancements you suggest?
+
 export class Dropdown {
   private items: DropdownItem[] = [];
   private bridged: Record<BridgedType, Array<[HTMLSelectElement, BridgedHandler]>> = {
@@ -145,6 +151,7 @@ export class Dropdown {
 
   /** Converts the `<select>`s that are not converted yet. */
   private scan(): void {
+    // TODO: We can remove 'styled' I like using 'js-styled' instead.
     // `styled` is what the original marked converted selects with, and is still left alone.
     const selects = $qAll<HTMLSelectElement>('select:not(.system):not(.styled):not(.js-styled)');
     const created: DropdownItem[] = [];
@@ -189,7 +196,12 @@ export class Dropdown {
   }
 
   /** Creates the `<li>` of each option. They are built with the DOM, so any value is safe in the markup. */
-  private createLis(div: HTMLDivElement, link: HTMLAnchorElement, ul: HTMLUListElement, options: HTMLOptionElement[]): void {
+  private createLis(
+    div: HTMLDivElement, 
+    link: HTMLAnchorElement, 
+    ul: HTMLUListElement, 
+    options: HTMLOptionElement[]
+  ): void {
     options.forEach((option, index) => {
       const attrs: Record<string, string | number> = { 'data-value': option.value, 'data-index': index };
       const li = option.disabled ? create('li', { class: 'disabled', ...attrs }) : create('li', attrs);

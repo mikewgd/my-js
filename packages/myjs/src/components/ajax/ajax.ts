@@ -1,5 +1,8 @@
 import { bool, create, evt, extend, isBool, isUndef, removeEvt, urlParams } from '../../core';
 
+// NOTE (GLOBAL): Should we only use double quotes or single?
+
+// NOTE (GLOBAL): Should we have a separate file for all types?
 /** The request methods {@link Ajax} supports. `JSONP` loads a `<script>` instead of using XHR. */
 export type AjaxMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'JSONP';
 
@@ -100,6 +103,7 @@ const DEFAULTS = {
   error: (() => {}) as AjaxCallback
 };
 
+// NOTE: How come this is not defined in the class?
 /** Adds a query string to a URL, starting it with `?` or continuing it with `&`. */
 function appendQuery(url: string, query: string): string {
   return url + (url.indexOf('?') === -1 ? '?' : '&') + query;
@@ -165,6 +169,8 @@ function appendQuery(url: string, query: string): string {
  * });
  * ```
  */
+
+// TODO: Are there any other improvements or enhancements that could be done?
 export class Ajax {
   /**
    * The `XMLHttpRequest` that made the request, so a caller can `abort()` it or read it later.
@@ -226,7 +232,7 @@ export class Ajax {
     const script = create('script');
     let url = appendQuery(this.options.url, this.options.data || '');
 
-    url = appendQuery(url, 'callback=' + this.options.jsonpCallback);
+    url = appendQuery(url, `callback=${this.options.jsonpCallback}`);
     script.src = url;
 
     document.body.appendChild(script);

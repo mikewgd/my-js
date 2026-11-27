@@ -74,6 +74,9 @@ export interface ModalEventDetail {
  * });
  * ```
  */
+
+// TODO: Any suggested enhancements?
+
 export class Modal {
   private toggles: HTMLElement[] = [];
   private modals: HTMLElement[] = [];
@@ -114,7 +117,7 @@ export class Modal {
       throw new Error('Modal.init() must be called before Modal.show().');
     }
 
-    const modal = $q('#' + id);
+    const modal = $q(`#${id}`);
 
     this.hide();
 

@@ -6,6 +6,7 @@
  * @param element - Element to read from.
  * @param name - Attribute name without the `data-` prefix.
  */
+// TODO: Allow if name not provided to show all `data-` prefixed attributes?
 export function data(element: Element, name: string): string | null {
   return element.getAttribute('data-' + name);
 }

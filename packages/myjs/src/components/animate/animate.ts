@@ -75,6 +75,7 @@ const DEFAULTS: ResolvedOptions = {
   easing: EASING.linear
 };
 
+// NOTE: I see a lot of function defined outside the class, why is that?
 function isEasingName(value: unknown): value is EasingName {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(EASING, value);
 }
@@ -99,6 +100,7 @@ function resolveOptions(base: ResolvedOptions, params?: AnimateOptions): Resolve
   };
 }
 
+// TODO: Maybe this should be a utility function?
 /** The current value of a CSS property in px, or `NaN` if it is not a number (`auto`, ...). */
 function readPx(element: HTMLElement, property: string): number {
   return parseFloat(getStyle(element, property));
@@ -143,6 +145,9 @@ function isRelative(target: number | string): boolean {
  *   .to({ opacity: 1, height: '+50' });
  * ```
  */
+
+// TODO: Fixing the delay issue and not have to worry about that last `.to`
+// TODO: Any other enhancements that could be made?
 export class Animate {
   private element: HTMLElement;
   private options: ResolvedOptions;

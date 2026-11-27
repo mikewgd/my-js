@@ -8,13 +8,15 @@ export interface Breakpoint {
   size: number;
 }
 
+// NOTE: How come these functions are not in the class?
+
 /** Turns widths into breakpoints: no duplicates, smallest first. */
 function toBreakpoints(sizes: number[]): Breakpoint[] {
   const unique = sizes.filter((size, index) => sizes.indexOf(size) === index);
 
   unique.sort((a, b) => a - b);
 
-  return unique.map((size) => ({ name: 'bp-' + size, size: size }));
+  return unique.map((size) => ({ name: `bp-${size}`, size: size }));
 }
 
 /**
@@ -93,6 +95,9 @@ function readMinWidths(): number[] {
  * breakpoints.init();
  * ```
  */
+
+// TODO: Any enhancements that could be made?
+
 export class Breakpoints {
   private state: Breakpoint | null = null;
   private breakpoints: Breakpoint[] = toBreakpoints([0]);
