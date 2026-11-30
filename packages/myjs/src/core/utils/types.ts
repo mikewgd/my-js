@@ -3,8 +3,7 @@ import { bool } from './convert';
 /**
  * Returns `true` if a value is `null`, `undefined` or `false`.
  *
- * Note: despite the name, `false` also counts as "undefined". That is kept from
- * the original `ML.isUndef` so existing callers behave the same.
+ * Note: despite the name, `false` also counts as "undefined".
  *
  * @param val - Value to test.
  * @param empty - Also treat an empty string (`''`) as undefined.
@@ -31,7 +30,7 @@ export function isString(val: unknown): val is string {
 /**
  * Returns `true` if the value is a number, or can be read as one.
  *
- * This is the original `!isNaN(val)`, kept on purpose: options read from
+ * This is `!isNaN(val)`, on purpose: options read from
  * `data-*` attributes are strings (`data-tooltip="delayTime:500"` gives `'500'`),
  * and the components validate them with this function. It is therefore `true`
  * for numeric strings and also for `''`, `null`, `true` and `[]`. It is not a

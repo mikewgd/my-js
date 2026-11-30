@@ -54,6 +54,17 @@ window.addEventListener('switch', function (event) {
 - Run only one. The `<script>` build starts one itself, and a second one makes every event fire twice.
 - `destroy()` removes the listeners and stops the events. `init()` starts it again.
 
+## Enhancements
+
+A checklist. An unticked item is **not built**, and not promised: it says what is missing today. A ticked item has been built.
+
+- [ ] **Sizes in JavaScript.** Giving the breakpoints to `Breakpoints` instead of reading them from the CSS, which a stylesheet from another origin can block.
+- [ ] **More queries.** Only top-level `min-width` queries are read, as pixels. Not read: `em`, the range syntax (`(width >= 768px)`), `max-width`, and queries inside `@layer`, `@supports` or another `@media`.
+- [ ] **`matchMedia`.** Letting the browser say which query matches, instead of comparing the window width.
+- [ ] **Stylesheets added later.** The CSS is read once. Watching for new stylesheets would keep it up to date.
+- [ ] **One instance.** Two instances fire every event twice, and loading `breakpoints.js` together with `ml.js` starts two.
+- [ ] **Asking.** A `current` breakpoint to read, and a way to ask whether the window is at least a size.
+
 ## API
 
 See the generated [`Breakpoints` class reference](/api/classes/breakpoints/) for every method.

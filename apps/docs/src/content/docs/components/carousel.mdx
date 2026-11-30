@@ -97,10 +97,10 @@ carousel.autoplay(true);
 carousel.destroy();
 ```
 
-A carousel that `data-carousel` started is on its element, as `MLCarousel`:
+To reach a carousel that `data-carousel` started, ask for the one on its element with `ML.Carousel.get()`:
 
 ```js
-var carousel = document.getElementById('animals').MLCarousel;
+var carousel = ML.Carousel.get(document.getElementById('animals'));
 
 carousel.complete(function (index, el) {
   console.log('now on slide', index);
@@ -116,6 +116,7 @@ carousel.complete(function (index, el) {
 | `complete(fn)`    | `fn(index, el)` is called after every slide, before the function you gave the constructor                         |
 | `destroy()`       | stops the carousel, removes its listeners, and puts the original markup back                                      |
 | `currentSlideIndex` | the slide it is on                                                                                              |
+| `Carousel.get(element)` | the carousel that is running on an element, or `null`. For one that `data-carousel` started                 |
 
 ## Events
 
@@ -157,6 +158,20 @@ document.addEventListener('carousel.slide.end', function (event) {
 - The Next link comes before the Previous link in the markup, and so in the order of the keyboard.
 - If the page turns transitions off (`transition: none`), the carousel finishes each slide at once.
 - The carousel does not meet accessibility standards: the slides have no labels or roles, and the dots are links.
+
+## Enhancements
+
+A checklist. An unticked item is **not built**, and not promised: it says what is missing today. A ticked item has been built.
+
+- [ ] **Your own links and dots.** The Next and Previous links and the dots are made by the carousel, in English. Passing your own elements, or labels, would allow buttons, icons and other languages.
+- [ ] **Any markup for the slides.** The slides are `<li class="carousel-slide">` in a `<ul>`. A setting that names the slides would allow other markup.
+- [ ] **Resizing.** The width is measured once, when the carousel starts, so the slides no longer line up after the window is resized.
+- [ ] **Dragging with the mouse.** Swipe is touch only.
+- [ ] **Touch and scrolling.** A swipe cancels `touchstart`, so the page cannot be scrolled from the carousel. `touch-action: pan-y` would allow both.
+- [ ] **Pausing autoplay.** A pause button, and stopping autoplay while the mouse or the focus is on the carousel.
+- [ ] **Keyboard and screen readers.** A labelled region, slide labels like "2 of 6", real buttons for the links and dots, and `prefers-reduced-motion`.
+- [ ] **Link order.** Next comes before Previous in the markup, so in the order of the keyboard.
+- [ ] **The size of the dots.** It is 8px, and a page can set another with CSS. A CSS variable would be easier, and waits until IE10 is dropped.
 
 ## API
 

@@ -32,8 +32,10 @@ ES modules (ES5 syntax) and TypeScript declarations:
 
 ```ts
 import { Modal } from '@mikewgd/myjs';
-// or, for just one component:
+// or, for just one component (a utility is in `utilities`, the helpers are in `core`):
 import { Modal } from '@mikewgd/myjs/components/modal';
+import { Ajax } from '@mikewgd/myjs/utilities/ajax';
+import { ready } from '@mikewgd/myjs/core';
 
 const modals = new Modal();
 modals.init();

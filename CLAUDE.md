@@ -15,7 +15,8 @@ prints what is left to port.
 ```
 npm install
 npm run dev          # library rebuild-on-change + docs dev server (concurrently)
-npm run check        # typecheck, lint, tests, build:lib, then verify (ES5 check + smoke). Run before committing
+npm run check        # typecheck, lint, format check, tests, build:lib, then verify (ES5 check + smoke). Run before committing
+npm run format       # Prettier, on the TypeScript, JavaScript, Sass and CSS (format:check only looks)
 npm run build        # library, then docs (apps/docs/dist). Library must build first
 npm run status       # legacy vs ported progress
 npm run test:browser # tests that need a real browser, in Chrome, against the built library (not part of check)
@@ -49,11 +50,13 @@ produce `dist/esm` (ES5 syntax, one file per module) and `dist/global` (classic-
 `.min`); Sass + PostCSS (autoprefixer, cssnano) produce `dist/css`; `dist/manifest.json` records files,
 sizes and which core modules each component pulls in.
 
-Components are **discovered**: every `src/components/<name>/` needs `index.ts` and `global.ts`, and
-optionally `<name>.scss`. Adding a component means no build edit, but it does need one line in
-`src/index.ts` and a docs page at `apps/docs/src/content/docs/components/<name>.mdx`
-(`test/architecture.test.ts` fails otherwise). There is no per-component README by design: the guide
-is the MDX page and the API is generated from TSDoc.
+Components and utilities are **discovered**: every `src/components/<name>/` and `src/utilities/<name>/` needs
+`index.ts` and `global.ts`, and optionally `<name>.scss`. A **component** has markup or CSS (Modal, Carousel); a
+**utility** is behavior only, with no CSS (Ajax, Breakpoints); a **helper** is a function in `src/core`, with no
+page of its own. Adding a component or utility means no build edit, but it does need one line in `src/index.ts` and a
+docs page at `apps/docs/src/content/docs/<group>/<name>.mdx`, in the folder of its own group
+(`test/architecture.test.ts` fails otherwise). There is no per-module README by design: the guide is the MDX
+page, its Enhancements checklist holds what is not built (a ticked item is built), and the API is generated from TSDoc.
 
 ### Why TypeScript does not emit the JS
 
@@ -79,20 +82,40 @@ support is intentional for now; see "Drop IE10" in `MIGRATION.md` for what remov
 
 ### Source layout (`packages/myjs/src`)
 
-- `core/{utils,dom}/`: the helpers from the old `globals.js`, one concern per file, re-exported from
-  `core/index.ts`. Importing core must have **no side effects** (never assign to `window`); a test enforces it.
-  Polyfills are ponyfills (feature-detect and fall back), not patches.
-- `components/<name>/`: `<name>.ts` (class), `index.ts` (re-exports), `global.ts` (`installGlobals({ Name })`
-  for the script-tag build; anything that runs at load time goes here, never at import time), `<name>.scss`
-  (structure only).
-- `global/compat.ts`: maps old `ML.*` / `ML.El.*` names to core functions for the classic-script bundles.
-  Port a helper to core -> add it here too.
-- `components/modal/` is the reference implementation for porting.
+- `core/{utils,dom}/`: the helpers, one concern per file, re-exported from `core/index.ts`. They are in the module
+  build only: the script build has no `ML.El`. Importing core must have **no side effects** (never assign to
+  `window`); a test enforces it. Polyfills are ponyfills (feature-detect and fall back), not patches. Before writing
+  a helper inline, check core: `ready`, `assertElement`, `toInt`, `toBool`, `clamp` and `triggerEvent` exist
+  because components kept repeating them.
+- `components/<name>/` and `utilities/<name>/`: `<name>.ts` (class), `index.ts` (re-exports), `global.ts`
+  (`installGlobals({ Name })` for the script-tag build; anything that runs at load time goes here, never at import
+  time), and for a component `<name>.scss` (structure only).
+- `global/install.ts`: puts the classes on `window.ML` for the script-tag build, and nothing else. The module build
+  is the primary API (`import { Modal }`); `ML.Modal` is the same class.
+- `components/modal/` is the reference implementation.
 
-Port **1:1 first** (same names, same behavior), record oddities in the quirks backlog in `MIGRATION.md`,
-and fix them deliberately afterwards. Keep old bundle names (`ajax`, `animate`, `breakpoints`, `carousel`,
-`modal`, `tooltip`) so existing `<script src>` tags keep working. The one exception is the old `select` bundle,
-now `dropdown` (named after `ML.Dropdown`).
+The port of the old library is finished. `MIGRATION.md` keeps the record: each old behavior that was changed is in
+the quirks backlog. Old bundle names are kept (`ajax`, `animate`, `breakpoints`, `carousel`, `modal`, `tooltip`), and
+the old `select` bundle is `dropdown`.
+
+### Conventions
+
+What a tool can check is checked, and the config is the documentation: ESLint (`packages/myjs/eslint.config.js`)
+requires a comment on every function and method (a line is enough), orders class members (fields, constructor,
+public methods, private methods), bans the name `params`, and holds the IE10 rules; Prettier fixes the layout (single
+quotes, 120 columns); `test/architecture.test.ts` checks the files of a component or utility. What is left is judgment:
+
+- A constructor takes `settings`; a method that takes overrides for one call takes `options`. Validated settings are
+  `Resolved...Options`, made by a `resolveOptions()` that replaces a value that is not valid with the default.
+- The constructor holds what the class is given and does not touch the page. `init()` reads and builds, and calling
+  it again starts from scratch. `destroy()` undoes `init()`, can be called twice, and keeps the settings.
+- A function that uses `this` is a private method. A function that only uses its arguments is a plain `function`
+  above the class, not exported (so it is not public API). Event handlers are arrow-function properties named
+  `handleX` (timer callbacks are arrow properties too), so `removeEvt()` gets the same function that `evt()` got.
+- A custom event is `component.verb` (`carousel.slide.end`), with the element and its options as its `detail`
+  (`{ carousel, options }`). A class the library sets on markup starts with `js-`. An error is a plain sentence that
+  ends with a period.
+- Do not put state on a DOM element. A handle on an instance is a static `get(element)`, like `Carousel.get()`.
 
 ### Tests
 
@@ -106,7 +129,8 @@ without Chrome).
 
 ### Docs site (`apps/docs`)
 
-Astro Starlight. One MDX page per component in `src/content/docs/components/`. Live demos use
+Astro Starlight. One MDX page per component in `src/content/docs/components/`, and per utility in
+`src/content/docs/utilities/`; each ends with an Enhancements checklist (`- [ ]` not built, `- [x]` built). Live demos use
 `src/components/Demo.astro` with `src/demos/<name>.{html,js}` imported via `?raw`, so the shown code is
 exactly the code that runs. The API reference is generated at build time by `starlight-typedoc` from the
 library's TSDoc into `src/content/docs/api/` (gitignored). `integrations/myjs-assets.mjs` serves

@@ -93,14 +93,17 @@ describe('init', () => {
     expect($('.dropdown').classList.contains('disabled')).toBe(true);
   });
 
-  it('leaves alone <select>s with the class system, or styled, or that are already converted', () => {
-    start(
-      '<select class="system"><option>A</option></select>' +
-        '<select class="styled"><option>B</option></select>' +
-        '<select class="js-styled"><option>C</option></select>'
-    );
+  it('leaves alone <select>s with the class system, or that are already converted', () => {
+    start('<select class="system"><option>A</option></select><select class="js-styled"><option>C</option></select>');
 
     expect($$('.dropdown')).toHaveLength(0);
+  });
+
+  // `styled` was what the original marked converted selects with. It means nothing now.
+  it('converts a <select> that has the class styled, which the original used as its mark', () => {
+    start('<select class="styled"><option>B</option></select>');
+
+    expect($$('.dropdown')).toHaveLength(1);
   });
 
   it('takes the text of an option as the markup it is, and any value as an attribute', () => {
@@ -364,7 +367,9 @@ describe('choosing an option', () => {
   });
 
   it('follows the <select> when it changes', () => {
-    start('<select id="fruits">\n  <option value="a">A</option>\n  <option value="b">B</option>\n  <option value="c">C</option>\n</select>');
+    start(
+      '<select id="fruits">\n  <option value="a">A</option>\n  <option value="b">B</option>\n  <option value="c">C</option>\n</select>'
+    );
 
     select().selectedIndex = 2;
     select().dispatchEvent(new Event('change'));
@@ -386,22 +391,52 @@ describe('choosing an option', () => {
   });
 });
 
-describe('events bound to the <select>', () => {
-  // Original behavior, all four: they are called with no arguments, and only the last of each type.
-  it('calls a change handler, with no arguments, when an option is chosen', () => {
-    const handler = vi.fn();
-    start(FRUITS, () => evt(select(), 'change', handler));
+describe('the change event', () => {
+  // The custom select stands in for the <select>, so choosing an option has to look to the page like the
+  // browser's own change. The original called the handlers it found in `Events`, with no event.
+  it('is fired on the <select> when an option is chosen, once, after the value has changed', () => {
+    const seen: Array<[string, string, boolean]> = [];
+    start(FRUITS);
+    select().addEventListener('change', (e) => seen.push([select().value, e.type, e.bubbles]));
 
     link().click();
     option('apple').click();
 
-    expect(handler).toHaveBeenCalledTimes(1);
-    expect(handler.mock.calls[0]).toEqual([]);
+    expect(seen).toEqual([['apple', 'change', true]]);
   });
 
-  it('does not call it when the option that is already chosen is clicked', () => {
+  it('can be heard on the form, and by a handler bound with evt()', () => {
+    const onForm = vi.fn();
+    const mine = vi.fn();
+    start(FRUITS);
+    $('form').addEventListener('change', onForm);
+    evt(select(), 'change', mine);
+
+    link().click();
+    option('apple').click();
+
+    expect(onForm).toHaveBeenCalledTimes(1);
+    expect(mine).toHaveBeenCalledTimes(1);
+    expect(mine.mock.calls[0][0]).toBeInstanceOf(Event);
+  });
+
+  it('can be heard by a handler bound before the <select> was converted, and by one bound after', () => {
+    const before = vi.fn();
+    const after = vi.fn();
+    start(FRUITS, () => select().addEventListener('change', before));
+    select().addEventListener('change', after);
+
+    link().click();
+    option('apple').click();
+
+    expect(before).toHaveBeenCalledTimes(1);
+    expect(after).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not fired when the option that is already chosen is clicked', () => {
     const handler = vi.fn();
-    start(FRUITS, () => evt(select(), 'change', handler));
+    start(FRUITS);
+    select().addEventListener('change', handler);
 
     link().click();
     option('orange').click();
@@ -409,75 +444,74 @@ describe('events bound to the <select>', () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
-  it('calls the click handler when the menu is opened', () => {
-    const handler = vi.fn();
-    start(FRUITS, () => evt(select(), 'click', handler));
-
-    link().click();
-
-    expect(handler).toHaveBeenCalledTimes(1);
-  });
-
-  it('calls the focus and blur handlers', () => {
-    const focus = vi.fn();
-    const blur = vi.fn();
-    start(FRUITS, () => {
-      evt(select(), 'focus', focus);
-      evt(select(), 'blur', blur);
-    });
-
-    select().dispatchEvent(new Event('focus'));
-    select().dispatchEvent(new Event('blur'));
-
-    // Each is called by the browser event itself, and once more for the custom select.
-    expect(focus).toHaveBeenCalledTimes(2);
-    expect(blur).toHaveBeenCalledTimes(2);
-  });
-
-  it('only calls the last handler of a type', () => {
-    const first = vi.fn();
-    const last = vi.fn();
-    start(FRUITS, () => {
-      evt(select(), 'change', first);
-      evt(select(), 'change', last);
-    });
-
-    link().click();
-    option('apple').click();
-
-    expect(first).not.toHaveBeenCalled();
-    expect(last).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not know handlers bound after the <select> was converted', () => {
+  it('is not fired by opening the menu, and the custom select is not asked for the other events', () => {
     const handler = vi.fn();
     start(FRUITS);
-    evt(select(), 'change', handler);
+    ['click', 'change', 'focus', 'blur'].forEach((type) => select().addEventListener(type, handler));
 
     link().click();
-    option('apple').click();
 
     expect(handler).not.toHaveBeenCalled();
   });
 
-  it('still lets the browser call a change handler once, with the event', () => {
+  // The keyboard changes the <select> itself, which is hidden but can have the focus.
+  it("is the browser's own when the <select> is changed with the keyboard: heard once, and the custom select follows", () => {
     const handler = vi.fn();
-    start(FRUITS, () => evt(select(), 'change', handler));
+    start(FRUITS);
+    select().addEventListener('change', handler);
 
-    select().dispatchEvent(new Event('change'));
+    select().value = 'apple';
+    select().dispatchEvent(new Event('change', { bubbles: true }));
 
     expect(handler).toHaveBeenCalledTimes(1);
-    expect(handler.mock.calls[0][0]).toBeInstanceOf(Event);
+    expect(link().innerHTML).toBe('Apple');
   });
 
-  // The original threw here, and skipped binding the events of the page.
-  it('ignores handlers of other event types', () => {
-    start(FRUITS, () => evt(select(), 'keydown', () => {}));
+  it('is heard once for each choice, however many are made', () => {
+    const handler = vi.fn();
+    start(FRUITS);
+    select().addEventListener('change', handler);
 
     link().click();
     option('apple').click();
+    link().click();
+    option('orange').click();
 
-    expect(select().value).toBe('apple');
+    expect(handler).toHaveBeenCalledTimes(2);
+    expect(select().value).toBe('orange');
+  });
+
+  it('is not fired for a disabled option', () => {
+    const handler = vi.fn();
+    start(FRUITS);
+    select().addEventListener('change', handler);
+
+    link().click();
+    option('kiwi').click();
+
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('is not fired after destroy()', () => {
+    const handler = vi.fn();
+    const dropdown = start(FRUITS);
+    const old = option('apple');
+
+    select().addEventListener('change', handler);
+    dropdown.destroy();
+    old.click();
+
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('keeps the focus class of the custom select with the focus of the <select>', () => {
+    start(FRUITS);
+
+    select().dispatchEvent(new Event('focus'));
+    expect($('.dropdown').classList.contains('focus')).toBe(true);
+
+    select().dispatchEvent(new Event('blur'));
+    expect($('.dropdown').classList.contains('focus')).toBe(false);
   });
 });
 

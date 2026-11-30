@@ -6,8 +6,9 @@ Live documentation and demos: https://myjs.mikewgd.com
 Components use classic `<script>` tags (a global `ML`) or ES modules, and each ships as its own file, so
 you load only what you use.
 
-> **Work in progress.** This branch (`rearchitect`) is a rewrite of the original site. Seven components
-> (Modal, the reference, Ajax, Breakpoints, Animate, Dropdown, Tooltip and Carousel) are ported. `legacy/` still holds the original code.
+> **Work in progress.** This branch (`rearchitect`) is a rewrite of the original site. Four components (Modal,
+> Dropdown, Tooltip, Carousel) and three utilities (Ajax, Animate, Breakpoints) are ported. `legacy/` still holds the
+> original code until cutover.
 > See [MIGRATION.md](MIGRATION.md) for the plan, the checklist and the decisions.
 
 ## Repository layout
@@ -29,9 +30,11 @@ npm run dev      # rebuilds the library on change and runs the docs site
 
 | Command | What it does |
 | --- | --- |
-| `npm run check` | typecheck, lint, tests, library build, ES5 output check and smoke test |
+| `npm run check` | typecheck, lint, format check, tests, library build, ES5 output check and smoke test |
+| `npm run format` | Prettier, on the code and the Sass |
 | `npm run build` | build the library, then the docs site into `apps/docs/dist` |
 | `npm run status` | what is left to port from `legacy/` |
+| `npm run test:browser` | the tests that need a real browser (needs Chrome) |
 
 ## Using a built component
 

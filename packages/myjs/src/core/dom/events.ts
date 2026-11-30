@@ -5,7 +5,7 @@ export type BoundEvent = [EventTarget, string, EventListener];
 
 /**
  * Every listener registered through {@link evt} that has not been removed with
- * {@link removeEvt}. Exposed as `ML.El.Events` in the global build.
+ * {@link removeEvt}.
  */
 export const Events: BoundEvent[] = [];
 
@@ -13,9 +13,8 @@ export const Events: BoundEvent[] = [];
  * Creates a `CustomEvent` without patching `window`.
  *
  * IE10/11 expose `CustomEvent` as an object, not a constructor, so
- * `new CustomEvent()` throws there. The old build patched `window.CustomEvent`
- * at load time; this feature-detects and falls back instead, so importing this
- * module has no side effects.
+ * `new CustomEvent()` throws there. This feature-detects and falls back instead
+ * of patching `window.CustomEvent`, so importing this module has no side effects.
  */
 function createCustomEvent<T>(name: string, detail: T): CustomEvent<T> {
   if (typeof CustomEvent === 'function') {
@@ -108,6 +107,59 @@ export function isBound(element: EventTarget, type: string, handler: EventListen
 export function customEventTrigger<T = unknown>(name: string, data?: T, element?: EventTarget | null): void {
   const target: EventTarget = isUndef(element) ? document : (element as EventTarget);
   target.dispatchEvent(createCustomEvent(name, data));
+}
+
+/**
+ * Dispatches a plain event, as the browser does for its own (`change`, `click`, ...). It bubbles unless
+ * `bubbles` is `false`, and it carries no data: use {@link customEventTrigger} for that.
+ *
+ * `new Event()` does not exist in IE10, so the event is made with `document.createEvent()`.
+ *
+ * @param element - Element, `document` or `window` to dispatch on.
+ * @param type - Event type, e.g. `change`.
+ * @param bubbles - Whether the event bubbles. Defaults to `true`.
+ *
+ * @example
+ * ```ts
+ * select.selectedIndex = 2;
+ * triggerEvent(select, 'change');
+ * ```
+ */
+export function triggerEvent(element: EventTarget, type: string, bubbles?: boolean): void {
+  const e = document.createEvent('Event');
+
+  e.initEvent(type, bubbles !== false, false);
+  element.dispatchEvent(e);
+}
+
+/**
+ * Calls `callback` when the DOM is ready: at once if it already is, or when `DOMContentLoaded` fires.
+ *
+ * @param callback - What to do.
+ * @returns A function that cancels the wait. It does nothing once `callback` has been called.
+ *
+ * @example
+ * ```ts
+ * const cancel = ready(() => start());
+ * // later, if it is not needed any more:
+ * cancel();
+ * ```
+ */
+export function ready(callback: () => void): () => void {
+  if (document.readyState !== 'loading') {
+    callback();
+
+    return () => {};
+  }
+
+  const handler = (): void => {
+    removeEvt(document, 'DOMContentLoaded', handler);
+    callback();
+  };
+
+  evt(document, 'DOMContentLoaded', handler);
+
+  return () => removeEvt(document, 'DOMContentLoaded', handler);
 }
 
 /**

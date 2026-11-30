@@ -6,8 +6,6 @@ head:
     attrs:
       rel: stylesheet
       href: /myjs/css/dropdown.css
-# Starlight's table of contents is a <div class="dropdown">, so the library's .dropdown rules would restyle it.
-tableOfContents: false
 ---
 
 import Demo from '../../../components/Demo.astro';
@@ -19,7 +17,7 @@ Converts a select menu into a menu made of `div`s, so that you can style it.
 - Every `<select>` on the page is converted, except those with the class `system`.
 - The `<select>` stays in the page, hidden off screen and marked with the class `js-styled`, so forms still
   submit it. The custom select is added right after it.
-- Events bound to the `<select>` are called for the custom select too (see below).
+- When a different option is chosen, a real `change` event is fired on the `<select>` (see below).
 - `optgroup` and multiple selection are not supported.
 - It is not accessible yet: there is no keyboard support.
 
@@ -54,14 +52,18 @@ your page. The classes `focus` and `active` are set on `.dropdown` while it has 
 
 ## Events
 
-Handlers that you bind to the `<select>` with `ML.El.evt` (or `evt` from the core) **before it is converted** are
-called for the custom select as well: `focus`, `blur`, `change` and `click` (when the menu opens).
+Choosing a different option fires a real `change` event on the `<select>`, after its value has changed. It bubbles, so
+`select.addEventListener('change', ...)` and a listener on the form both hear it, with an event as the argument.
+Choosing the option that is already chosen fires nothing.
 
-- They are called with **no arguments**, so read the value from the `<select>` (see the demo).
-- Only the last handler of each type is called.
-- A `focus` or `blur` handler runs twice when the `<select>` itself gets the event: once for the browser event
-  and once for the custom select.
-- Handlers bound after the conversion are not known to it.
+```js
+select.addEventListener('change', function (event) {
+  console.log('chosen', event.target.value);
+});
+```
+
+The `focus` and `blur` of the `<select>` are the browser's own: they fire when it is reached with the keyboard.
+Opening the menu fires no event on it.
 
 ## Notes
 
@@ -74,6 +76,18 @@ called for the custom select as well: `focus`, `blur`, `change` and `click` (whe
 - It converts **every** `<select>` on the page, so give the ones you want to keep the class `system`.
 - The class names are generic: `.dropdown`, `.dropdown-link` and `.dropdown-menu`. Do not load its CSS next to a
   framework that uses the same names (Bootstrap's dropdown does): the rules would reach that framework's markup.
+
+## Enhancements
+
+A checklist. An unticked item is **not built**, and not promised: it says what is missing today. A ticked item has been built.
+
+- [ ] **Keyboard.** Arrow keys, Home and End, Enter, Esc, and typing to find an option.
+- [ ] **Screen readers.** `role="listbox"` and `aria-expanded`, so the custom select is more than a list of links.
+- [ ] **`optgroup` and `multiple`.** Neither is supported.
+- [ ] **Options added later.** The menu is made once, so options added to the `<select>` afterwards are not in it. A `refresh()` would read them again.
+- [ ] **The width.** It is measured once, when the custom select is made, so it is wrong if the `<select>` was hidden or the styles were not loaded yet.
+- [ ] **Opening upward.** The menu always opens downward and is shortened to fit; it could open upward when there is more room above.
+- [ ] **The native picker on a touch screen.** Showing the browser's own picker there would be easier to use than a custom menu.
 
 ## API
 

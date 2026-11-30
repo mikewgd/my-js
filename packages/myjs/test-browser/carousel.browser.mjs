@@ -93,7 +93,11 @@ export async function run(browser, t) {
   /** Runs async code in the page, and gives back what it returns (as JSON). */
   const run = async (code) => {
     try {
-      return JSON.parse(await browser.evaluate(`(async function () { return JSON.stringify(await (async function () { ${code} })()); })()`));
+      return JSON.parse(
+        await browser.evaluate(
+          `(async function () { return JSON.stringify(await (async function () { ${code} })()); })()`
+        )
+      );
     } catch (error) {
       // A check that fails says why, and the ones after it still run.
       return { error: error.message };
@@ -102,7 +106,9 @@ export async function run(browser, t) {
 
   /** A real click, in the middle of an element. */
   const click = async (selector) => {
-    const { x, y } = await run(`var r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };`);
+    const { x, y } = await run(
+      `var r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };`
+    );
 
     await browser.mouseClick(x, y);
   };
@@ -114,9 +120,15 @@ export async function run(browser, t) {
 
     // ---------------------------------------------------------------- start
     await load();
-    const auto = await run(`var el = document.getElementById('auto'); return { started: el.classList.contains('js-carousel-initialized'), dots: el.querySelectorAll('.carousel-dots li').length, ...align(el), pitch: el.querySelectorAll('.carousel-slide')[1].getBoundingClientRect().left - el.querySelectorAll('.carousel-slide')[0].getBoundingClientRect().left };`);
+    const auto = await run(
+      `var el = document.getElementById('auto'); return { started: el.classList.contains('js-carousel-initialized'), dots: el.querySelectorAll('.carousel-dots li').length, ...align(el), pitch: el.querySelectorAll('.carousel-slide')[1].getBoundingClientRect().left - el.querySelectorAll('.carousel-slide')[0].getBoundingClientRect().left };`
+    );
 
-    t.check('a data-carousel element starts by itself, also when the script is in <head>, with the settings of the attribute', auto.started && auto.dots === 6 && aligned(auto) && auto.pitch === 310, JSON.stringify(auto));
+    t.check(
+      'a data-carousel element starts by itself, also when the script is in <head>, with the settings of the attribute',
+      auto.started && auto.dots === 6 && aligned(auto) && auto.pitch === 310,
+      JSON.stringify(auto)
+    );
 
     await load();
     const every = await run(`
@@ -126,12 +138,22 @@ export async function run(browser, t) {
       var done = waitEnd(); c.goTo(0); await done; out.push(align(document.getElementById('a')));
       return out;`);
 
-    t.check('every slide lines up with the carousel when it is shown (the width and the gap are read right)', every.every(aligned) && every.map((s) => s.label).join() === '1,2,3,4,5,0', JSON.stringify(every));
+    t.check(
+      'every slide lines up with the carousel when it is shown (the width and the gap are read right)',
+      every.every(aligned) && every.map((s) => s.label).join() === '1,2,3,4,5,0',
+      JSON.stringify(every)
+    );
 
     await load();
-    const start = await run(`make('a', { current: 2 }); var one = align(document.getElementById('a')); make('b', { current: 99 }); return [one, align(document.getElementById('b'))];`);
+    const start = await run(
+      `make('a', { current: 2 }); var one = align(document.getElementById('a')); make('b', { current: 99 }); return [one, align(document.getElementById('b'))];`
+    );
 
-    t.check('current starts on that slide, and on the last one when it is past the last', aligned(start[0]) && start[0].label === '2' && aligned(start[1]) && start[1].label === '5', JSON.stringify(start));
+    t.check(
+      'current starts on that slide, and on the last one when it is past the last',
+      aligned(start[0]) && start[0].label === '2' && aligned(start[1]) && start[1].label === '5',
+      JSON.stringify(start)
+    );
 
     // ---------------------------------------------------------------- slides, callbacks
     await load();
@@ -140,7 +162,14 @@ export async function run(browser, t) {
       for (var n = 0; n < 4; n++) { var done = waitEnd(); c.next(); await done; }
       return { cb: log.cb, events: log.events };`);
 
-    t.check('the callback and carousel.slide.end happen once for each slide (the original ran them 1 + 2 + 3 + 4 times)', calls.cb.join() === '1,2,3,4' && calls.events['slide.end'] === 4 && calls.events.slide === 4 && calls.events.next === 4, JSON.stringify(calls));
+    t.check(
+      'the callback and carousel.slide.end happen once for each slide (the original ran them 1 + 2 + 3 + 4 times)',
+      calls.cb.join() === '1,2,3,4' &&
+        calls.events['slide.end'] === 4 &&
+        calls.events.slide === 4 &&
+        calls.events.next === 4,
+      JSON.stringify(calls)
+    );
 
     await load();
     const child = await run(`
@@ -153,7 +182,11 @@ export async function run(browser, t) {
       await sleep(100);
       return { cb: log.cb, shows: align(document.getElementById('a')) };`);
 
-    t.check('a transition inside a slide does not end the slide: the next slide cannot start in the middle of it', child.cb.join() === '1' && child.shows.label === '1' && aligned(child.shows), JSON.stringify(child));
+    t.check(
+      'a transition inside a slide does not end the slide: the next slide cannot start in the middle of it',
+      child.cb.join() === '1' && child.shows.label === '1' && aligned(child.shows),
+      JSON.stringify(child)
+    );
 
     await load();
     await browser.evaluate(`document.body.className = 'noanim'`);
@@ -164,7 +197,15 @@ export async function run(browser, t) {
       done = waitEnd(); c.next(); await done;
       return { cb: log.cb, first: first, second: align(document.getElementById('a')) };`);
 
-    t.check('with transitions turned off by the page, a slide still finishes and the next can start (the original locked for ever)', noanim.cb.join() === '1,2' && aligned(noanim.first) && noanim.first.label === '1' && aligned(noanim.second) && noanim.second.label === '2', JSON.stringify(noanim));
+    t.check(
+      'with transitions turned off by the page, a slide still finishes and the next can start (the original locked for ever)',
+      noanim.cb.join() === '1,2' &&
+        aligned(noanim.first) &&
+        noanim.first.label === '1' &&
+        aligned(noanim.second) &&
+        noanim.second.label === '2',
+      JSON.stringify(noanim)
+    );
 
     // ---------------------------------------------------------------- links and dots, with the real mouse
     await load();
@@ -173,18 +214,30 @@ export async function run(browser, t) {
     await sleep(700);
     await click('#a .carousel-nav.next');
     await sleep(700);
-    const links = await run(`var el = document.getElementById('a'); return { ...align(el), prevInactive: el.querySelector('.prev').classList.contains('inactive') };`);
+    const links = await run(
+      `var el = document.getElementById('a'); return { ...align(el), prevInactive: el.querySelector('.prev').classList.contains('inactive') };`
+    );
     await click('#a .carousel-nav.prev');
     await sleep(700);
     const back = await run(`return align(document.getElementById('a'));`);
 
-    t.check('a real click on Next and Previous moves the carousel', aligned(links) && links.label === '2' && !links.prevInactive && aligned(back) && back.label === '1', JSON.stringify({ links, back }));
+    t.check(
+      'a real click on Next and Previous moves the carousel',
+      aligned(links) && links.label === '2' && !links.prevInactive && aligned(back) && back.label === '1',
+      JSON.stringify({ links, back })
+    );
 
     await click('#a .carousel-dots li:nth-child(5) a');
     await sleep(700);
-    const dot = await run(`var el = document.getElementById('a'); return { ...align(el), active: [].map.call(el.querySelectorAll('.carousel-dots li'), function (li) { return li.className === 'active' ? 1 : 0; }).join('') };`);
+    const dot = await run(
+      `var el = document.getElementById('a'); return { ...align(el), active: [].map.call(el.querySelectorAll('.carousel-dots li'), function (li) { return li.className === 'active' ? 1 : 0; }).join('') };`
+    );
 
-    t.check('a real click on a dot goes to its slide, and marks the dot', aligned(dot) && dot.label === '4' && dot.active === '000010', JSON.stringify(dot));
+    t.check(
+      'a real click on a dot goes to its slide, and marks the dot',
+      aligned(dot) && dot.label === '4' && dot.active === '000010',
+      JSON.stringify(dot)
+    );
 
     await load();
     await run(`make('a', { dots: true }); return 0;`);
@@ -196,7 +249,11 @@ export async function run(browser, t) {
     await sleep(700);
     const lock = await run(`return align(document.getElementById('a'));`);
 
-    t.check('clicking the dot of the slide that is showing does not lock the carousel (the original did)', aligned(lock) && lock.label === '2', JSON.stringify(lock));
+    t.check(
+      'clicking the dot of the slide that is showing does not lock the carousel (the original did)',
+      aligned(lock) && lock.label === '2',
+      JSON.stringify(lock)
+    );
 
     await load();
     const ends = await run(`
@@ -208,7 +265,11 @@ export async function run(browser, t) {
       await sleep(700);
       return { atEnd: atEnd, shows: align(el) };`);
 
-    t.check('at the last slide Next is marked inactive and does nothing', ends.atEnd.next && !ends.atEnd.prev && ends.shows.label === '5' && aligned(ends.shows), JSON.stringify(ends));
+    t.check(
+      'at the last slide Next is marked inactive and does nothing',
+      ends.atEnd.next && !ends.atEnd.prev && ends.shows.label === '5' && aligned(ends.shows),
+      JSON.stringify(ends)
+    );
 
     // ---------------------------------------------------------------- infinite
     await load();
@@ -219,7 +280,11 @@ export async function run(browser, t) {
       for (var j = 0; j < 8; j++) { done = waitEnd(); c.prev(); await done; s = align(el); backward.push(s.label); if (s.off > 1) bad++; }
       return { forward: forward.join(), backward: backward.join(), bad: bad };`);
 
-    t.check('with infinite the slides go round, both ways, each one lined up', laps.forward === '1,2,3,4,5,0,1,2' && laps.backward === '1,0,5,4,3,2,1,0' && laps.bad === 0, JSON.stringify(laps));
+    t.check(
+      'with infinite the slides go round, both ways, each one lined up',
+      laps.forward === '1,2,3,4,5,0,1,2' && laps.backward === '1,0,5,4,3,2,1,0' && laps.bad === 0,
+      JSON.stringify(laps)
+    );
 
     await load();
     const infiniteGoTo = await run(`
@@ -231,7 +296,16 @@ export async function run(browser, t) {
       done = waitEnd(); c.goTo(2); await done;
       return { one: one, two: align(el), cb: log.cb, events: log.events };`);
 
-    t.check('with infinite, goTo() slides to the slide, with carousel.slide and carousel.slide.end', aligned(infiniteGoTo.one) && infiniteGoTo.one.label === '4' && aligned(infiniteGoTo.two) && infiniteGoTo.two.label === '2' && infiniteGoTo.cb.join() === '4,5,0,2' && infiniteGoTo.events.slide === 4, JSON.stringify(infiniteGoTo));
+    t.check(
+      'with infinite, goTo() slides to the slide, with carousel.slide and carousel.slide.end',
+      aligned(infiniteGoTo.one) &&
+        infiniteGoTo.one.label === '4' &&
+        aligned(infiniteGoTo.two) &&
+        infiniteGoTo.two.label === '2' &&
+        infiniteGoTo.cb.join() === '4,5,0,2' &&
+        infiniteGoTo.events.slide === 4,
+      JSON.stringify(infiniteGoTo)
+    );
 
     // ---------------------------------------------------------------- autoplay
     await load();
@@ -241,7 +315,11 @@ export async function run(browser, t) {
       await sleep(1700);
       return align(document.getElementById('a'));`);
 
-    t.check('autoplay can be stopped before its first slide (the original could not)', stopped.label === '0' && aligned(stopped), JSON.stringify(stopped));
+    t.check(
+      'autoplay can be stopped before its first slide (the original could not)',
+      stopped.label === '0' && aligned(stopped),
+      JSON.stringify(stopped)
+    );
 
     await load();
     const interrupted = await run(`
@@ -251,7 +329,11 @@ export async function run(browser, t) {
       await sleep(1800);
       return align(document.getElementById('a'));`);
 
-    t.check('using the carousel stops autoplay, also in the first interval', interrupted.label === '1' && aligned(interrupted), JSON.stringify(interrupted));
+    t.check(
+      'using the carousel stops autoplay, also in the first interval',
+      interrupted.label === '1' && aligned(interrupted),
+      JSON.stringify(interrupted)
+    );
 
     await load();
     const running = await run(`
@@ -260,7 +342,11 @@ export async function run(browser, t) {
       await done;
       return { shows: align(document.getElementById('a')), next: log.events.next || 0 };`);
 
-    t.check('autoplay moves on by itself, every autoplaySpeed, without carousel.next', running.shows.label === '2' && aligned(running.shows) && running.next === 0, JSON.stringify(running));
+    t.check(
+      'autoplay moves on by itself, every autoplaySpeed, without carousel.next',
+      running.shows.label === '2' && aligned(running.shows) && running.next === 0,
+      JSON.stringify(running)
+    );
 
     await load();
     const direction = await run(`
@@ -270,7 +356,11 @@ export async function run(browser, t) {
       done = waitEnd(); c.autoplay(true); await done;
       return { back: back, then: align(document.getElementById('a')) };`);
 
-    t.check('with infinite, autoplay goes forward, also after prev() (the original went on backwards)', direction.back.label === '5' && direction.then.label === '0' && aligned(direction.then), JSON.stringify(direction));
+    t.check(
+      'with infinite, autoplay goes forward, also after prev() (the original went on backwards)',
+      direction.back.label === '5' && direction.then.label === '0' && aligned(direction.then),
+      JSON.stringify(direction)
+    );
 
     // ---------------------------------------------------------------- swipe, with touch events
     await load();
@@ -286,7 +376,18 @@ export async function run(browser, t) {
       done = waitEnd(); swipe(ul, 160); await done;
       return { one: one, short: short, back: align(document.getElementById('a')), events: events, cb: log.cb };`);
 
-    t.check('a swipe of more than 100px changes the slide once, a short one snaps back, and one to the right goes back', aligned(swiped.one) && swiped.one.label === '1' && aligned(swiped.short) && swiped.short.label === '1' && aligned(swiped.back) && swiped.back.label === '0' && swiped.cb.join() === '1,0' && JSON.parse(swiped.events).slide === 1, JSON.stringify(swiped));
+    t.check(
+      'a swipe of more than 100px changes the slide once, a short one snaps back, and one to the right goes back',
+      aligned(swiped.one) &&
+        swiped.one.label === '1' &&
+        aligned(swiped.short) &&
+        swiped.short.label === '1' &&
+        aligned(swiped.back) &&
+        swiped.back.label === '0' &&
+        swiped.cb.join() === '1,0' &&
+        JSON.parse(swiped.events).slide === 1,
+      JSON.stringify(swiped)
+    );
 
     await load();
     const edges = await run(`
@@ -298,7 +399,15 @@ export async function run(browser, t) {
       swipe(ul, -160); await sleep(400);
       return { first: first, last: align(document.getElementById('a')), events: log.events };`);
 
-    t.check('a swipe past the first or last slide snaps back', aligned(edges.first) && edges.first.label === '0' && aligned(edges.last) && edges.last.label === '5' && edges.events.next === undefined, JSON.stringify(edges));
+    t.check(
+      'a swipe past the first or last slide snaps back',
+      aligned(edges.first) &&
+        edges.first.label === '0' &&
+        aligned(edges.last) &&
+        edges.last.label === '5' &&
+        edges.events.next === undefined,
+      JSON.stringify(edges)
+    );
 
     await load();
     const infiniteSwipe = await run(`
@@ -308,7 +417,11 @@ export async function run(browser, t) {
       for (var i = 0; i < 7; i++) { var done = waitEnd(); swipe(ul, -160); await done; var s = align(document.getElementById('a')); out.push(s.label + (s.off > 1 ? '?' : '')); }
       return out.join();`);
 
-    t.check('with infinite, a swipe goes from the last slide to the first, each one lined up', infiniteSwipe === '1,2,3,4,5,0,1', infiniteSwipe);
+    t.check(
+      'with infinite, a swipe goes from the last slide to the first, each one lined up',
+      infiniteSwipe === '1,2,3,4,5,0,1',
+      infiniteSwipe
+    );
 
     await load();
     const noTouch = await run(`
@@ -317,7 +430,11 @@ export async function run(browser, t) {
       await sleep(600);
       return align(el);`);
 
-    t.check('touch:false in data-carousel does not turn swipe on (the original read the string "false" as true)', noTouch.label === '0' && aligned(noTouch), JSON.stringify(noTouch));
+    t.check(
+      'touch:false in data-carousel does not turn swipe on (the original read the string "false" as true)',
+      noTouch.label === '0' && aligned(noTouch),
+      JSON.stringify(noTouch)
+    );
 
     // ---------------------------------------------------------------- keys
     await load();
@@ -335,7 +452,11 @@ export async function run(browser, t) {
       done = waitEnd(); key(39); await done;
       return { second: second, third: third, after: b.currentSlideIndex, shows: align(document.getElementById('b')) };`);
 
-    t.check('the arrow keys move only the carousel that has the focus, once, also after another is destroyed and after init() again', keys.second.join() === '0,1' && keys.third === 2 && keys.after === 1 && aligned(keys.shows), JSON.stringify(keys));
+    t.check(
+      'the arrow keys move only the carousel that has the focus, once, also after another is destroyed and after init() again',
+      keys.second.join() === '0,1' && keys.third === 2 && keys.after === 1 && aligned(keys.shows),
+      JSON.stringify(keys)
+    );
 
     // ---------------------------------------------------------------- start, stop
     await load();
@@ -358,8 +479,17 @@ export async function run(browser, t) {
       out.afterDestroy = document.getElementById('b').innerHTML.length > 0;
       return out;`);
 
-    t.check('init() twice builds one carousel, destroy() twice and before init() do nothing, destroy() puts the markup back, and init() can start again',
-      lifecycle.viewers === 1 && lifecycle.navs === 0 && lifecycle.dots === 1 && lifecycle.restored && lifecycle.again.label === '0' && aligned(lifecycle.again) && lifecycle.afterDestroy, JSON.stringify(lifecycle));
+    t.check(
+      'init() twice builds one carousel, destroy() twice and before init() do nothing, destroy() puts the markup back, and init() can start again',
+      lifecycle.viewers === 1 &&
+        lifecycle.navs === 0 &&
+        lifecycle.dots === 1 &&
+        lifecycle.restored &&
+        lifecycle.again.label === '0' &&
+        aligned(lifecycle.again) &&
+        lifecycle.afterDestroy,
+      JSON.stringify(lifecycle)
+    );
 
     const errors = browser.exceptions();
 

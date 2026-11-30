@@ -3,9 +3,8 @@ var output = document.getElementById('dropdown-output');
 var container = document.getElementById('dropdown-container');
 var added = 0;
 
-// A handler bound to a <select> with ML.El.evt BEFORE it is converted is called for the custom
-// select too. It is called with no arguments, so read the value from the <select>.
-ML.El.evt(month, 'change', function () {
+// Choosing an option fires a real change event on the <select>, so an ordinary listener hears it.
+month.addEventListener('change', function () {
   output.textContent = 'month ' + month.value;
 });
 

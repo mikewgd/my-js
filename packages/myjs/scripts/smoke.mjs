@@ -25,6 +25,30 @@ const check = (ok, message) => {
 };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Keeps a list of the listeners that were added to this window's event targets and not removed since, so a
+// scenario can check that destroy() cleans up after itself. (The library does not show its own list.)
+function trackListeners(window) {
+  const bound = [];
+  const proto = window.EventTarget.prototype;
+  const add = proto.addEventListener;
+  const remove = proto.removeEventListener;
+  const capture = (options) => Boolean(options && typeof options === 'object' ? options.capture : options);
+  const find = (target, type, listener, c) =>
+    bound.findIndex((b) => b[0] === target && b[1] === type && b[2] === listener && b[3] === c);
+
+  proto.addEventListener = function (type, listener, options) {
+    if (find(this, type, listener, capture(options)) === -1) bound.push([this, type, listener, capture(options)]);
+    return add.call(this, type, listener, options);
+  };
+  proto.removeEventListener = function (type, listener, options) {
+    const index = find(this, type, listener, capture(options));
+    if (index > -1) bound.splice(index, 1);
+    return remove.call(this, type, listener, options);
+  };
+
+  return bound;
+}
+
 function load(file) {
   // A real URL, not about:blank: Ajax refuses to run when `location.host` is empty (file://).
   const dom = new JSDOM('<!doctype html><html><body></body></html>', {
@@ -32,12 +56,12 @@ function load(file) {
     pretendToBeVisual: true, // provides requestAnimationFrame, which Breakpoints uses
     url: 'http://localhost/'
   });
+  dom.window.listeners = trackListeners(dom.window);
   dom.window.eval(readFileSync(join(dist, file), 'utf8'));
   return dom.window;
 }
 
-// A component global is a capitalised function on ML (ML.Modal). ML.El is an
-// object of helpers, so it is not one.
+// A component global is a capitalised function on ML (ML.Modal).
 const componentGlobals = (ML) => Object.keys(ML).filter((key) => /^[A-Z]/.test(key) && typeof ML[key] === 'function');
 const expected = [];
 let bundles = 0;
@@ -57,6 +81,7 @@ const scenarios = {
     window.XMLHttpRequest = function () {
       const listeners = [];
       this.headers = {};
+      this.listenerCount = () => listeners.length;
       this.addEventListener = (type, cb) => listeners.push(cb);
       this.removeEventListener = (type, cb) => {
         const index = listeners.indexOf(cb);
@@ -97,7 +122,7 @@ const scenarios = {
     xhr.finish(200);
     check(results.length === 1 && results[0][0] === 'success', 'ajax: success was not called for status 200');
     check(results[0][1] === 1 && results[0][2] === xhr, 'ajax: success was not called with only the xhr');
-    check(ML.El.Events.length === 0, 'ajax: the readystatechange listener was left in ML.El.Events');
+    check(xhr.listenerCount() === 0, 'ajax: the readystatechange listener was left on the request');
 
     new ML.Ajax({ url: 'http://localhost/api', error: (xhr2) => results.push(['error', 1, xhr2]) });
     requests[1].finish(500);
@@ -106,7 +131,10 @@ const scenarios = {
     new ML.Ajax({ url: 'http://localhost/jsonp', method: 'JSONP', data: { n: 1 }, jsonpCallback: 'cb' });
     const script = document.querySelector('script');
     check(requests.length === 2, 'ajax: JSONP used an XHR');
-    check(script && script.getAttribute('src') === 'http://localhost/jsonp?n=1&callback=cb', 'ajax: wrong JSONP script url');
+    check(
+      script && script.getAttribute('src') === 'http://localhost/jsonp?n=1&callback=cb',
+      'ajax: wrong JSONP script url'
+    );
   },
 
   // Animates real inline styles with short durations. This proves the built code chains, honors the
@@ -127,11 +155,17 @@ const scenarios = {
 
     // Only finishes this early if the 60ms of the constructor is used, not the 200ms default.
     await sleep(140);
-    check(box.style.width === '100px' && done.join() === 'a', `animate: first animation did not finish on time: ${box.style.width} [${done}]`);
+    check(
+      box.style.width === '100px' && done.join() === 'a',
+      `animate: first animation did not finish on time: ${box.style.width} [${done}]`
+    );
     check(box.style.height === '10px', `animate: the call after delay(250) started early: ${box.style.height}`);
 
     await sleep(300);
-    check(box.style.height === '50px' && done.join() === 'a,b', `animate: the call after delay() did not run: ${box.style.height} [${done}]`);
+    check(
+      box.style.height === '50px' && done.join() === 'a,b',
+      `animate: the call after delay() did not run: ${box.style.height} [${done}]`
+    );
 
     animation.to({ width: '+20' }, {}, () => done.push('c'));
     animation.to({ height: '-10' }, {}, () => done.push('d'));
@@ -154,30 +188,48 @@ const scenarios = {
     document.body.innerHTML =
       '<select id="s" name="s"><option value="a">Apple</option><option value="b" selected>Banana</option></select>';
     let changes = 0;
-    ML.El.evt(document.getElementById('s'), 'change', () => changes++);
+    document.getElementById('s').addEventListener('change', () => changes++);
 
     ML.Dropdown();
     const custom = document.querySelector('.dropdown');
-    check(custom && custom.previousElementSibling.id === 's', 'dropdown: ML.Dropdown() did not add a custom select after the <select>');
-    check(document.getElementById('s').classList.contains('js-styled'), 'dropdown: the <select> was not marked js-styled');
+    check(
+      custom && custom.previousElementSibling.id === 's',
+      'dropdown: ML.Dropdown() did not add a custom select after the <select>'
+    );
+    check(
+      document.getElementById('s').classList.contains('js-styled'),
+      'dropdown: the <select> was not marked js-styled'
+    );
 
     custom.querySelector('.dropdown-link').click();
-    check(custom.className === 'dropdown focus active', `dropdown: the link did not open the menu: ${custom.className}`);
+    check(
+      custom.className === 'dropdown focus active',
+      `dropdown: the link did not open the menu: ${custom.className}`
+    );
 
     custom.querySelector('li[data-value="a"] a').click();
     check(document.getElementById('s').value === 'a', 'dropdown: choosing an option did not change the <select>');
-    check(custom.querySelector('.dropdown-link').innerHTML === 'Apple', 'dropdown: the link did not show the chosen option');
+    check(
+      custom.querySelector('.dropdown-link').innerHTML === 'Apple',
+      'dropdown: the link did not show the chosen option'
+    );
     check(custom.className === 'dropdown', `dropdown: the menu did not close: ${custom.className}`);
     check(changes === 1, `dropdown: the change handler of the <select> was called ${changes} times, not 1`);
 
     ML.Dropdown();
-    check(document.querySelectorAll('.dropdown').length === 1, 'dropdown: calling ML.Dropdown() again converted the <select> twice');
+    check(
+      document.querySelectorAll('.dropdown').length === 1,
+      'dropdown: calling ML.Dropdown() again converted the <select> twice'
+    );
 
     const added = document.createElement('select');
     added.innerHTML = '<option>New</option>';
     document.body.appendChild(added);
     ML.Dropdown();
-    check(document.querySelectorAll('.dropdown').length === 2, 'dropdown: ML.Dropdown() did not convert a <select> added later');
+    check(
+      document.querySelectorAll('.dropdown').length === 2,
+      'dropdown: ML.Dropdown() did not convert a <select> added later'
+    );
   },
 
   // Checks the wiring of the built code in jsdom, which has no layout: positions are checked in a real
@@ -196,6 +248,7 @@ const scenarios = {
     const opened = [];
     document.addEventListener('tooltip.opened', (e) => opened.push(e.detail));
 
+    const listeners = window.listeners.length;
     const tooltips = new ML.Tooltip({ width: 220 });
     tooltips.init();
 
@@ -204,24 +257,48 @@ const scenarios = {
     const t1 = document.getElementById('t1');
     const event = (type) => new window.MouseEvent(type, { bubbles: true });
 
-    check(b.getAttribute('data-title') === 'From the title' && !b.hasAttribute('title'), 'tooltip: the title was not moved to data-title');
+    check(
+      b.getAttribute('data-title') === 'From the title' && !b.hasAttribute('title'),
+      'tooltip: the title was not moved to data-title'
+    );
     check(document.querySelectorAll('.tooltip').length === 2, 'tooltip: no tooltip was made from the title');
 
     a.dispatchEvent(event('mouseover'));
-    check(t1.classList.contains('active') && t1.classList.contains('tooltip-top-align'), 'tooltip: hovering the link did not open the tooltip, aligned top');
+    check(
+      t1.classList.contains('active') && t1.classList.contains('tooltip-top-align'),
+      'tooltip: hovering the link did not open the tooltip, aligned top'
+    );
     check(t1.style.width === '220px', `tooltip: the width of the constructor was not used: ${t1.style.width}`);
-    check(opened.length === 1 && opened[0].tooltip === t1 && opened[0].options.width === 220, 'tooltip: tooltip.opened was not fired once, with the options');
+    check(
+      opened.length === 1 && opened[0].tooltip === t1 && opened[0].options.width === 220,
+      'tooltip: tooltip.opened was not fired once, with the options'
+    );
 
     a.dispatchEvent(event('mouseout'));
     check(!t1.classList.contains('active'), 'tooltip: leaving the link did not close the tooltip');
 
     b.dispatchEvent(event('mouseover'));
-    check(document.querySelector('.tooltip.active p').textContent === 'From the title', 'tooltip: the tooltip made from the title did not open');
+    check(
+      document.querySelector('.tooltip.active p').textContent === 'From the title',
+      'tooltip: the tooltip made from the title did not open'
+    );
 
     tooltips.destroy();
-    check(b.getAttribute('title') === 'From the title' && !b.hasAttribute('rel'), 'tooltip: destroy() did not give back the title');
-    check(document.querySelectorAll('.tooltip').length === 1, 'tooltip: destroy() did not remove the tooltip made from the title');
-    check(ML.El.Events.length === 0, `tooltip: destroy() left ${ML.El.Events.length} listeners in ML.El.Events`);
+    check(
+      b.getAttribute('title') === 'From the title' && !b.hasAttribute('rel'),
+      'tooltip: destroy() did not give back the title'
+    );
+    check(
+      document.querySelectorAll('.tooltip').length === 1,
+      'tooltip: destroy() did not remove the tooltip made from the title'
+    );
+    check(
+      window.listeners.length === listeners,
+      `tooltip: destroy() left ${window.listeners.length - listeners} listeners: ${window.listeners
+        .slice(listeners)
+        .map((b) => b[1])
+        .join()}`
+    );
 
     window.getComputedStyle = original;
   },
@@ -239,7 +316,10 @@ const scenarios = {
       const style = original.call(window, el, pseudo);
       if (el.tagName !== 'UL') return style;
       const x = /translateX\((-?[\d.]+)px/.exec(el.style.transform);
-      return { transform: `matrix(1, 0, 0, 1, ${x ? x[1] : 0}, 0)`, getPropertyValue: (name) => style.getPropertyValue(name) };
+      return {
+        transform: `matrix(1, 0, 0, 1, ${x ? x[1] : 0}, 0)`,
+        getPropertyValue: (name) => style.getPropertyValue(name)
+      };
     };
     Object.defineProperty(window.HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => 300 });
 
@@ -248,25 +328,45 @@ const scenarios = {
       `<div class="carousel" id="auto" data-carousel="dots:true:touch:false"><ul>${slides}</ul></div>` +
       `<div class="carousel" id="js"><ul>${slides}</ul></div>`;
 
+    const listeners = window.listeners.length;
+
     window.eval(readFileSync(join(dist, file), 'utf8'));
 
     const auto = document.getElementById('auto');
-    check(auto.classList.contains('js-carousel-initialized'), 'carousel: a [data-carousel] element was not started when the DOM was ready');
-    check(auto.querySelectorAll('.carousel-dots li').length === 3, 'carousel: the settings of data-carousel were not used (no dots)');
-    check(auto.MLCarousel && typeof auto.MLCarousel.next === 'function', 'carousel: MLCarousel on the element is not the carousel');
-    check(!document.getElementById('js').classList.contains('js-carousel-initialized'), 'carousel: an element without data-carousel was started');
+    check(
+      auto.classList.contains('js-carousel-initialized'),
+      'carousel: a [data-carousel] element was not started when the DOM was ready'
+    );
+    check(
+      auto.querySelectorAll('.carousel-dots li').length === 3,
+      'carousel: the settings of data-carousel were not used (no dots)'
+    );
+    check(
+      ML.Carousel.get(auto) && typeof ML.Carousel.get(auto).next === 'function',
+      'carousel: ML.Carousel.get() did not give the carousel that data-carousel started'
+    );
+    check(
+      !document.getElementById('js').classList.contains('js-carousel-initialized'),
+      'carousel: an element without data-carousel was started'
+    );
 
     const called = [];
     const ended = [];
-    document.addEventListener('carousel.slide.end', (e) => ended.push(e.detail.options.currentSlideIndex));
+    const onEnd = (e) => ended.push(e.detail.options.currentSlideIndex);
+    document.addEventListener('carousel.slide.end', onEnd);
 
     const js = document.getElementById('js');
     const html = js.innerHTML;
-    const carousel = new ML.Carousel(js, { infinite: true }, (index, el) => called.push(index + (el === js ? '' : '?')));
+    const carousel = new ML.Carousel(js, { infinite: true }, (index, el) =>
+      called.push(index + (el === js ? '' : '?'))
+    );
     const finish = () => js.querySelector('ul').dispatchEvent(new window.Event('transitionend', { bubbles: true }));
 
     carousel.init();
-    check(js.querySelector('ul').style.transform === 'translateX(-310px)', `carousel: infinite did not start on the first slide: ${js.querySelector('ul').style.transform}`);
+    check(
+      js.querySelector('ul').style.transform === 'translateX(-310px)',
+      `carousel: infinite did not start on the first slide: ${js.querySelector('ul').style.transform}`
+    );
 
     for (let i = 0; i < 3; i++) {
       carousel.next();
@@ -275,13 +375,23 @@ const scenarios = {
 
     check(called.join() === '1,2,0', `carousel: the callback was not called once for each slide: ${called.join()}`);
     check(ended.join() === '1,2,0', `carousel: carousel.slide.end was not fired once for each slide: ${ended.join()}`);
-    check(js.querySelector('ul').style.transform === 'translateX(-310px)', 'carousel: infinite did not go from the last slide to the first');
+    check(
+      js.querySelector('ul').style.transform === 'translateX(-310px)',
+      'carousel: infinite did not go from the last slide to the first'
+    );
 
     carousel.destroy();
-    check(js.innerHTML === html && !js.MLCarousel, 'carousel: destroy() did not put the markup back');
+    check(js.innerHTML === html && ML.Carousel.get(js) === null, 'carousel: destroy() did not put the markup back');
 
-    auto.MLCarousel.destroy();
-    check(ML.El.Events.length === 0, `carousel: destroy() left ${ML.El.Events.length} listeners in ML.El.Events`);
+    ML.Carousel.get(auto).destroy();
+    document.removeEventListener('carousel.slide.end', onEnd);
+    check(
+      window.listeners.length === listeners,
+      `carousel: destroy() left ${window.listeners.length - listeners} listeners: ${window.listeners
+        .slice(listeners)
+        .map((b) => b[1])
+        .join()}`
+    );
 
     window.getComputedStyle = original;
   },
@@ -291,7 +401,8 @@ const scenarios = {
   // The events are asynchronous, which is why scenarios are awaited.
   async breakpoints(window) {
     const { document, ML } = window;
-    const setWidth = (value) => Object.defineProperty(window, 'innerWidth', { value, configurable: true, writable: true });
+    const setWidth = (value) =>
+      Object.defineProperty(window, 'innerWidth', { value, configurable: true, writable: true });
 
     const started = [];
     window.addEventListener('switch', (e) => started.push(e.detail));
@@ -353,12 +464,13 @@ const scenarios = {
   }
 };
 
-for (const [name, entry] of Object.entries(manifest.components)) {
+for (const [name, entry] of Object.entries({ ...manifest.components, ...manifest.utilities })) {
   for (const file of [entry.global.file, entry.global.min]) {
     bundles++;
     const window = load(file);
     const { ML } = window;
-    check(ML && ML.El && typeof ML.El.$q === 'function', `${file}: window.ML.El.$q is missing`);
+    check(ML && typeof ML === 'object', `${file}: window.ML is missing`);
+    check(ML && !('El' in ML), `${file}: window.ML.El exists: the old helpers were removed`);
 
     if (scenarios[name]) {
       try {
@@ -390,4 +502,6 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`Smoke test passed: ${bundles} bundles load and define ${[...new Set(expected)].map((k) => 'ML.' + k).join(', ')}`);
+console.log(
+  `Smoke test passed: ${bundles} bundles load and define ${[...new Set(expected)].map((k) => 'ML.' + k).join(', ')}`
+);

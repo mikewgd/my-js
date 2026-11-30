@@ -1,4 +1,4 @@
-import { customEventTrigger, evt, removeEvt } from '../../core';
+import { customEventTrigger, evt, ready, removeEvt } from '../../core';
 
 /** A breakpoint: the value of `event.detail` for the `switch` event. */
 export interface Breakpoint {
@@ -7,8 +7,6 @@ export interface Breakpoint {
   /** The `min-width` in pixels. `0` for `bp-0`, which covers everything below the smallest breakpoint. */
   size: number;
 }
-
-// NOTE: How come these functions are not in the class?
 
 /** Turns widths into breakpoints: no duplicates, smallest first. */
 function toBreakpoints(sizes: number[]): Breakpoint[] {
@@ -95,15 +93,13 @@ function readMinWidths(): number[] {
  * breakpoints.init();
  * ```
  */
-
-// TODO: Any enhancements that could be made?
-
 export class Breakpoints {
   private state: Breakpoint | null = null;
   private breakpoints: Breakpoint[] = toBreakpoints([0]);
   private initialized = false;
   private frame: number | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private cancelWait: (() => void) | null = null;
 
   /**
    * Starts watching the window. Calling it again does nothing.
@@ -119,10 +115,16 @@ export class Breakpoints {
 
     this.initialized = true;
 
-    if (document.readyState === 'loading') {
-      evt(document, 'DOMContentLoaded', this.handleReady);
-    } else {
+    let done = false;
+    const cancel = ready(() => {
+      done = true;
+      this.cancelWait = null;
       this.start();
+    });
+
+    // `ready()` has run the function already if the DOM was ready.
+    if (!done) {
+      this.cancelWait = cancel;
     }
   }
 
@@ -131,7 +133,11 @@ export class Breakpoints {
    * Calling {@link Breakpoints.init} afterwards starts again and reads the CSS again.
    */
   destroy(): void {
-    removeEvt(document, 'DOMContentLoaded', this.handleReady);
+    if (this.cancelWait !== null) {
+      this.cancelWait();
+      this.cancelWait = null;
+    }
+
     removeEvt(window, 'resize', this.handleResize);
     removeEvt(window, 'debounce.resize', this.handleDebouncedResize);
 
@@ -150,6 +156,7 @@ export class Breakpoints {
     this.initialized = false;
   }
 
+  /** Reads the CSS, finds the current breakpoint, and starts listening for resizes. */
   private start(): void {
     this.breakpoints = toBreakpoints([0].concat(readMinWidths()));
     this.update();
@@ -189,16 +196,13 @@ export class Breakpoints {
   // Handlers are arrow-function properties so each one is a single stable
   // function reference. removeEvt() needs the exact function passed to evt().
 
-  private handleReady = (): void => {
-    removeEvt(document, 'DOMContentLoaded', this.handleReady);
-    this.start();
-  };
-
+  /** Fires the first `switch`, just after `init()`, so code that runs right after it has added its listeners. */
   private handleInitial = (): void => {
     this.timer = null;
     this.emit();
   };
 
+  /** The window was resized: asks for a debounced resize at the next frame, once for any number of resizes. */
   private handleResize = (): void => {
     if (this.frame !== null) {
       cancelAnimationFrame(this.frame);
@@ -210,6 +214,7 @@ export class Breakpoints {
     });
   };
 
+  /** The resizing has settled: fires `switch` if the breakpoint changed. */
   private handleDebouncedResize = (): void => {
     if (this.update()) {
       this.emit();

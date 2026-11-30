@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Carousel, Events } from '../../src';
-import type { CarouselCallback, CarouselElement, CarouselEventDetail, CarouselOptions } from '../../src';
+import type { CarouselCallback, CarouselEventDetail, CarouselOptions } from '../../src';
 
 // jsdom has no layout and no transitions, so the tests give the carousel a width, and finish its slides
 // themselves by firing `transitionend`. What it does in a real browser (the slides lining up, the
@@ -20,7 +20,8 @@ let computedTransform: ((list: HTMLElement) => string) | null = null;
 let computedDuration: string | undefined;
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => document.querySelector(selector) as T;
-const $$ = <T extends HTMLElement = HTMLElement>(selector: string): T[] => Array.from(document.querySelectorAll<T>(selector));
+const $$ = <T extends HTMLElement = HTMLElement>(selector: string): T[] =>
+  Array.from(document.querySelectorAll<T>(selector));
 
 /** The markup of a carousel with `count` slides. The slides have the margin-right the carousel reads. */
 function markup(count = 4, id = 'c', attrs = '', slideAttrs = `style="margin-right:${GUTTER}px"`): string {
@@ -150,9 +151,16 @@ beforeEach(() => {
     }
 
     const x = /translateX\((-?[\d.]+)px/.exec((element as HTMLElement).style.transform);
-    const transform = computedTransform ? computedTransform(element as HTMLElement) : `matrix(1, 0, 0, 1, ${x ? x[1] : 0}, 0)`;
+    const transform = computedTransform
+      ? computedTransform(element as HTMLElement)
+      : `matrix(1, 0, 0, 1, ${x ? x[1] : 0}, 0)`;
 
-    return { transform, webkitTransform: transform, transitionDuration: computedDuration, getPropertyValue: (name: string) => style.getPropertyValue(name) } as unknown as CSSStyleDeclaration;
+    return {
+      transform,
+      webkitTransform: transform,
+      transitionDuration: computedDuration,
+      getPropertyValue: (name: string) => style.getPropertyValue(name)
+    } as unknown as CSSStyleDeclaration;
   }) as typeof window.getComputedStyle);
 });
 
@@ -170,7 +178,9 @@ afterEach(() => {
 describe('constructor', () => {
   it('throws unless it is given an element', () => {
     [null, undefined, {}, 'carousel', document.createTextNode('')].forEach((value) => {
-      expect(() => new Carousel(value as unknown as HTMLElement)).toThrow('The carousel element must be an HTMLElement.');
+      expect(() => new Carousel(value as unknown as HTMLElement)).toThrow(
+        'The carousel element must be an HTMLElement.'
+      );
     });
   });
 
@@ -224,13 +234,33 @@ describe('settings', () => {
 
   // They come from data-carousel, where everything is a string.
   it('can be strings', () => {
-    const options = settings({ current: '2', autoplay: 'true', autoplaySpeed: '500', dots: 'true', nav: 'false', arrowKeys: 'true', touch: 'true', infinite: 'true' });
+    const options = settings({
+      current: '2',
+      autoplay: 'true',
+      autoplaySpeed: '500',
+      dots: 'true',
+      nav: 'false',
+      arrowKeys: 'true',
+      touch: 'true',
+      infinite: 'true'
+    });
 
-    expect(options).toMatchObject({ current: 2, autoplay: true, autoplaySpeed: 500, dots: true, nav: false, arrowKeys: true, touch: true, infinite: true });
+    expect(options).toMatchObject({
+      current: 2,
+      autoplay: true,
+      autoplaySpeed: 500,
+      dots: true,
+      nav: false,
+      arrowKeys: true,
+      touch: true,
+      infinite: true
+    });
   });
 
   it('are replaced by the default when they are not valid', () => {
-    expect(settings({ current: 'x', autoplaySpeed: 'abc', dots: 'maybe', nav: 'maybe', touch: 'maybe', infinite: 5 })).toMatchObject({
+    expect(
+      settings({ current: 'x', autoplaySpeed: 'abc', dots: 'maybe', nav: 'maybe', touch: 'maybe', infinite: 5 })
+    ).toMatchObject({
       current: 0,
       autoplaySpeed: 2000,
       dots: false,
@@ -265,13 +295,13 @@ describe('settings', () => {
 describe('init', () => {
   it('builds the viewer, and marks the carousel', () => {
     const carousel = make();
-    const el = $<CarouselElement>('#c');
+    const el = $('#c');
 
     expect($('#c > .carousel-viewer').getAttribute('style')).toBe('overflow: hidden;');
     expect(list().parentNode).toBe($('.carousel-viewer'));
     expect(el.classList.contains('js-carousel-initialized')).toBe(true);
     expect(el.getAttribute('tabindex')).toBe('0');
-    expect(el.MLCarousel).toBe(carousel);
+    expect(Carousel.get(el)).toBe(carousel);
     expect(carousel.currentSlideIndex).toBe(0);
   });
 
@@ -335,7 +365,8 @@ describe('init', () => {
   });
 
   it('counts the slides that have other classes too, and not the other <li>', () => {
-    const html = '<div class="carousel" id="c"><ul>' +
+    const html =
+      '<div class="carousel" id="c"><ul>' +
       '<li class="carousel-slide extra">a</li><li class="carousel-slide">b</li><li>not a slide</li><li class="carousel-slide extra">c</li></ul></div>';
 
     make({ dots: true }, undefined, html);
@@ -349,7 +380,7 @@ describe('init', () => {
 
     expect(() => carousel.init()).toThrow('The carousel needs at least one slide');
     expect($('#c').innerHTML).toBe('<ul><li>not a slide</li></ul>');
-    expect(($('#c') as CarouselElement).MLCarousel).toBeUndefined();
+    expect(Carousel.get($('#c'))).toBeNull();
   });
 
   it('fires carousel.init once, with the carousel and its settings', () => {
@@ -384,7 +415,7 @@ describe('init', () => {
     instances.push(second);
     second.init();
 
-    expect(($('#c') as CarouselElement).MLCarousel).toBe(second);
+    expect(Carousel.get($('#c'))).toBe(second);
     expect($$('.carousel-viewer')).toHaveLength(1);
     expect($$('.carousel-dots')).toHaveLength(0);
     expect($$('.carousel-nav')).toHaveLength(0);
@@ -400,6 +431,61 @@ describe('init', () => {
     carousel.init();
 
     expect(position()).toBe(-(500 + GUTTER));
+  });
+});
+
+describe('Carousel.get', () => {
+  it('gives the carousel that is running on an element, and null for an element with none', () => {
+    const carousel = make();
+    document.body.insertAdjacentHTML('beforeend', '<div id="other"></div>');
+
+    expect(Carousel.get($('#c'))).toBe(carousel);
+    expect(Carousel.get($('#other'))).toBeNull();
+  });
+
+  it('is null before init() and after destroy()', () => {
+    const carousel = create();
+
+    expect(Carousel.get($('#c'))).toBeNull();
+
+    carousel.init();
+    expect(Carousel.get($('#c'))).toBe(carousel);
+
+    carousel.destroy();
+    expect(Carousel.get($('#c'))).toBeNull();
+  });
+
+  it('finds each of several carousels, and still finds the others when one is destroyed', () => {
+    const first = make();
+    const second = add('d');
+
+    expect(Carousel.get($('#c'))).toBe(first);
+    expect(Carousel.get($('#d'))).toBe(second);
+
+    first.destroy();
+    expect(Carousel.get($('#c'))).toBeNull();
+    expect(Carousel.get($('#d'))).toBe(second);
+  });
+
+  it('keeps giving the same carousel when init() is called again, and the new one after another takes over', () => {
+    const first = make();
+
+    first.init();
+    expect(Carousel.get($('#c'))).toBe(first);
+
+    const second = new Carousel($('#c'));
+    instances.push(second);
+    second.init();
+
+    expect(Carousel.get($('#c'))).toBe(second);
+  });
+
+  it('can reach a carousel that nobody kept a reference to, as one that data-carousel starts', () => {
+    make({ dots: true });
+
+    Carousel.get($('#c'))?.next();
+
+    expect(position()).toBe(-P);
   });
 });
 
@@ -1357,11 +1443,11 @@ describe('destroy', () => {
     carousel.init();
     carousel.destroy();
 
-    const el = $<CarouselElement>('#c');
+    const el = $('#c');
 
     expect(el.innerHTML).toBe(html);
     expect(el.classList.contains('js-carousel-initialized')).toBe(false);
-    expect(el.MLCarousel).toBeUndefined();
+    expect(Carousel.get(el)).toBeNull();
     expect(el.getAttribute('tabindex')).toBe('3');
   });
 
@@ -1444,6 +1530,6 @@ describe('destroy', () => {
 
     expect(carousel.currentSlideIndex).toBe(1);
     expect(position()).toBe(-P);
-    expect(($('#c') as CarouselElement).MLCarousel).toBe(carousel);
+    expect(Carousel.get($('#c'))).toBe(carousel);
   });
 });

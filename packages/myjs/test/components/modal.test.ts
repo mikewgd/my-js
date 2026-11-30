@@ -110,7 +110,7 @@ describe('show / hide', () => {
   it('show throws for an unknown id', () => {
     modals.init();
 
-    expect(() => modals.show('nope')).toThrow('Element can\'t be found.');
+    expect(() => modals.show('nope')).toThrow("Element can't be found.");
   });
 
   it('hide is a no-op before init()', () => {

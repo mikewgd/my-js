@@ -1,8 +1,5 @@
 import { bool, create, evt, extend, isBool, isUndef, removeEvt, urlParams } from '../../core';
 
-// NOTE (GLOBAL): Should we only use double quotes or single?
-
-// NOTE (GLOBAL): Should we have a separate file for all types?
 /** The request methods {@link Ajax} supports. `JSONP` loads a `<script>` instead of using XHR. */
 export type AjaxMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'JSONP';
 
@@ -103,7 +100,6 @@ const DEFAULTS = {
   error: (() => {}) as AjaxCallback
 };
 
-// NOTE: How come this is not defined in the class?
 /** Adds a query string to a URL, starting it with `?` or continuing it with `&`. */
 function appendQuery(url: string, query: string): string {
   return url + (url.indexOf('?') === -1 ? '?' : '&') + query;
@@ -169,8 +165,6 @@ function appendQuery(url: string, query: string): string {
  * });
  * ```
  */
-
-// TODO: Are there any other improvements or enhancements that could be done?
 export class Ajax {
   /**
    * The `XMLHttpRequest` that made the request, so a caller can `abort()` it or read it later.
@@ -183,12 +177,12 @@ export class Ajax {
   /**
    * Checks the settings and sends the request.
    *
-   * @param params - Settings. `url` is required.
+   * @param settings - The options. `url` is required.
    * @throws If the page is not served over http(s), the URL is missing or ends in `/`,
    * or `cors` is set in a browser that cannot do it.
    */
-  constructor(params: AjaxOptions) {
-    this.options = this.resolveOptions(params);
+  constructor(settings: AjaxOptions) {
+    this.options = this.resolveOptions(settings);
 
     if (this.options.method === 'JSONP') {
       this.jsonpRequest();
@@ -197,16 +191,15 @@ export class Ajax {
     }
   }
 
-  /** Applies the defaults and checks every value. The order of the checks is the original's. */
-  private resolveOptions(params: AjaxOptions): ResolvedOptions {
-    const merged = extend(DEFAULTS, isUndef(params, true) ? {} : params);
+  /** Applies the defaults and checks every value. */
+  private resolveOptions(settings: AjaxOptions): ResolvedOptions {
+    const merged = extend(DEFAULTS, isUndef(settings, true) ? {} : settings);
 
     if (window.location.host === '') {
       throw new Error('Must be hosted on a server.');
     }
 
-    // A missing url is rejected too. The original only rejected '' and URLs ending in
-    // '/', so a missing one requested the relative URL "null".
+    // A missing url is rejected, as are '' and URLs that end in '/'.
     if (typeof merged.url !== 'string' || !/[^/]+$/.test(merged.url)) {
       throw new Error('Not a valid URL.');
     }
@@ -220,7 +213,7 @@ export class Ajax {
       headers: merged.headers,
       responseType: isUndef(merged.responseType, true) ? DEFAULTS.responseType : merged.responseType,
       cors: isBool(cors) ? cors : DEFAULTS.cors,
-      // `typeof null` is 'object', so no data gives '' here. A string is dropped, as the original did.
+      // `typeof null` is 'object', so no data gives '' here. A string is dropped.
       data: typeof merged.data === 'object' ? urlParams(merged.data || {}) : null,
       jsonpCallback: merged.jsonpCallback,
       success: merged.success,
@@ -228,6 +221,7 @@ export class Ajax {
     };
   }
 
+  /** Makes a JSONP request: loads a `<script>`, because JSONP does not use an `XMLHttpRequest`. */
   private jsonpRequest(): void {
     const script = create('script');
     let url = appendQuery(this.options.url, this.options.data || '');
@@ -238,6 +232,7 @@ export class Ajax {
     document.body.appendChild(script);
   }
 
+  /** Makes the request with an `XMLHttpRequest`, and calls `success` or `error` when it finishes. */
   private xhrRequest(): XMLHttpRequest {
     const options = this.options;
     const xhr = new XMLHttpRequest();

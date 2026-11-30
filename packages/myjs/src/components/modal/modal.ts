@@ -74,11 +74,8 @@ export interface ModalEventDetail {
  * });
  * ```
  */
-
-// TODO: Any suggested enhancements?
-
 export class Modal {
-  private toggles: HTMLElement[] = [];
+  private triggers: HTMLElement[] = [];
   private modals: HTMLElement[] = [];
   private overlay: HTMLElement | null = null;
   private openedModal: HTMLElement | null = null;
@@ -92,7 +89,7 @@ export class Modal {
   init(): void {
     this.destroy();
 
-    this.toggles = $qAll('[data-modal]');
+    this.triggers = $qAll('[data-modal]');
     this.modals = $qAll('.modal');
 
     if (this.modals.length < 1) {
@@ -150,7 +147,7 @@ export class Modal {
 
   /** Removes the event listeners and the overlay, and resets the modals. */
   destroy(): void {
-    this.toggles.forEach((element) => {
+    this.triggers.forEach((element) => {
       removeEvt(element, 'click', this.handleToggleClick);
     });
 
@@ -170,10 +167,12 @@ export class Modal {
     this.overlay = null;
     this.openedModal = null;
     this.modals = [];
+    this.triggers = [];
   }
 
+  /** Listens to the links that open a modal, and to every click, which can close one. */
   private bindEvents(): void {
-    this.toggles.forEach((element) => {
+    this.triggers.forEach((element) => {
       evt(element, 'click', this.handleToggleClick);
     });
 
@@ -183,6 +182,7 @@ export class Modal {
   // Handlers are arrow-function properties so each one is a single stable
   // function reference. removeEvt() needs the exact function passed to evt().
 
+  /** A click on the overlay or on a `.modal-close` element closes the modal. */
   private handleCloseClick = (e: Event): void => {
     const target = clicked(e);
 
@@ -192,6 +192,7 @@ export class Modal {
     }
   };
 
+  /** A link with `data-modal` was clicked: shows the modal its `rel` names. */
   private handleToggleClick = (e: Event): void => {
     const target = clicked(e);
     e.preventDefault();

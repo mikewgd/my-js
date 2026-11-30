@@ -1,6 +1,7 @@
 import {
   addClass,
-  bool,
+  assertElement,
+  clamp,
   clicked,
   create,
   cssTransform,
@@ -10,11 +11,12 @@ import {
   extend,
   getStyle,
   hasClass,
-  isBool,
   isUndef,
   nodeArr,
   removeClass,
-  removeEvt
+  removeEvt,
+  toBool,
+  toInt
 } from '../../core';
 
 /** Settings for {@link Carousel}. */
@@ -95,18 +97,13 @@ export interface CarouselEventOptions extends ResolvedCarouselOptions {
   currentSlideIndex: number;
 }
 
-/** A carousel element. `MLCarousel` is the {@link Carousel} that is running on it. */
-export interface CarouselElement extends HTMLElement {
-  MLCarousel?: Carousel;
-}
-
 /** Called after each slide has moved. */
-export type CarouselCallback = (index: number, el: CarouselElement) => void;
+export type CarouselCallback = (index: number, el: HTMLElement) => void;
 
 /** Value of `event.detail` for the `carousel.*` custom events. */
 export interface CarouselEventDetail {
   /** The carousel element. */
-  carousel: CarouselElement;
+  carousel: HTMLElement;
   /** The settings of the carousel, and the index of the slide it is on. */
   options: CarouselEventOptions;
 }
@@ -143,29 +140,30 @@ const GRACE_MS = 500;
 /** How far, in px, a swipe has to go to change the slide. A shorter one snaps back. */
 const SWIPE_DISTANCE = 100;
 
-/** A setting that is a boolean, or the string `'true'` or `'false'` (as it is in `data-carousel`). */
-function flag(value: unknown, fallback: boolean): boolean {
-  return isBool(value) ? bool(value) === true : fallback;
-}
+/** The carousels that are running, so that {@link Carousel.get} can find the one on an element. */
+const running: Carousel[] = [];
 
 /**
- * Settings with the defaults underneath: whatever `params` does not give, or gives wrongly, comes from the
- * defaults. The values of `params` can be strings, as they are when they come from `data-carousel`.
+ * Settings with the defaults underneath: whatever `settings` does not give, or gives wrongly, comes from the
+ * defaults. The values of `settings` can be strings, as they are when they come from `data-carousel`.
  */
-function resolveOptions(params?: object): ResolvedCarouselOptions {
-  const merged = extend<object, object>(DEFAULTS, isUndef(params, true) ? {} : (params as object)) as Record<string, unknown>;
-  const current = parseInt(String(merged.current), 10);
-  const speed = parseInt(String(merged.autoplaySpeed), 10);
+function resolveOptions(settings?: object): ResolvedCarouselOptions {
+  const merged = extend<object, object>(DEFAULTS, isUndef(settings, true) ? {} : (settings as object)) as Record<
+    string,
+    unknown
+  >;
+  const current = toInt(merged.current, DEFAULTS.current);
+  const speed = toInt(merged.autoplaySpeed, DEFAULTS.autoplaySpeed);
 
   return {
-    current: isNaN(current) || current < 0 ? DEFAULTS.current : current,
-    autoplay: flag(merged.autoplay, DEFAULTS.autoplay),
-    autoplaySpeed: isNaN(speed) || speed < 1 ? DEFAULTS.autoplaySpeed : speed,
-    dots: flag(merged.dots, DEFAULTS.dots),
-    nav: flag(merged.nav, DEFAULTS.nav),
-    arrowKeys: flag(merged.arrowKeys, DEFAULTS.arrowKeys),
-    touch: flag(merged.touch, DEFAULTS.touch),
-    infinite: flag(merged.infinite, DEFAULTS.infinite)
+    current: current < 0 ? DEFAULTS.current : current,
+    autoplay: toBool(merged.autoplay, DEFAULTS.autoplay),
+    autoplaySpeed: speed < 1 ? DEFAULTS.autoplaySpeed : speed,
+    dots: toBool(merged.dots, DEFAULTS.dots),
+    nav: toBool(merged.nav, DEFAULTS.nav),
+    arrowKeys: toBool(merged.arrowKeys, DEFAULTS.arrowKeys),
+    touch: toBool(merged.touch, DEFAULTS.touch),
+    infinite: toBool(merged.infinite, DEFAULTS.infinite)
   };
 }
 
@@ -179,8 +177,8 @@ function resolveOptions(params?: object): ResolvedCarouselOptions {
  * - Nested carousels are not supported, and the carousel does not meet accessibility standards.
  * - Start one with JavaScript, or with a `data-carousel` attribute. The `<script>` build starts every
  *   `data-carousel` element on the page when the DOM is ready.
- * - A carousel that is running gets the class `js-carousel-initialized`, a `tabindex` of `0`, and `MLCarousel`
- *   added to the element: the `Carousel` itself, for example to call `next()`.
+ * - A carousel that is running gets the class `js-carousel-initialized` and a `tabindex` of `0`. To reach one that
+ *   `data-carousel` started, for example to call `next()`, use {@link Carousel.get}.
  * - `arrowKeys` needs the focus to be on the carousel or on an element inside it.
  * - The carousel makes its own markup from the slides: the slides are made again, so a listener bound to
  *   something inside a slide is lost. {@link Carousel.destroy} puts the original markup back.
@@ -229,7 +227,7 @@ function resolveOptions(params?: object): ResolvedCarouselOptions {
  *
  * @example Using a carousel that data-carousel started
  * ```ts
- * const carousel = (document.getElementById('animals') as CarouselElement).MLCarousel;
+ * const carousel = Carousel.get(document.getElementById('animals') as HTMLElement);
  *
  * carousel?.complete((index) => console.log('now on slide', index));
  * carousel?.next();
@@ -245,7 +243,7 @@ function resolveOptions(params?: object): ResolvedCarouselOptions {
  */
 export class Carousel {
   private options: ResolvedCarouselOptions;
-  private carousel: CarouselElement;
+  private carousel: HTMLElement;
   private cb: CarouselCallback | undefined;
   private completeCb: CarouselCallback | undefined;
   private elements: CarouselElements | null = null;
@@ -271,11 +269,9 @@ export class Carousel {
    * @throws If `element` is not an element, or `settings` is not an object.
    */
   constructor(element: HTMLElement, settings?: CarouselOptions, callback?: CarouselCallback) {
-    if (!element || element.nodeType !== 1) {
-      throw new Error('The carousel element must be an HTMLElement.');
-    }
+    assertElement(element, 'The carousel element must be an HTMLElement.');
 
-    this.carousel = element as CarouselElement;
+    this.carousel = element;
     this.options = resolveOptions(settings);
     this.cb = typeof callback === 'function' ? callback : undefined;
   }
@@ -286,6 +282,27 @@ export class Carousel {
   }
 
   /**
+   * The carousel that is running on an element, or `null` if there is none. This is how to reach a carousel
+   * that a `data-carousel` attribute started.
+   *
+   * @param element - The carousel element.
+   *
+   * @example
+   * ```ts
+   * Carousel.get(document.getElementById('animals') as HTMLElement)?.next();
+   * ```
+   */
+  static get(element: HTMLElement): Carousel | null {
+    for (let i = 0; i < running.length; i++) {
+      if (running[i].carousel === element) {
+        return running[i];
+      }
+    }
+
+    return null;
+  }
+
+  /**
    * Builds the carousel and starts it. The width of the carousel is measured here. Calling it again starts
    * from scratch, and so does calling it for an element that another `Carousel` is running on.
    *
@@ -293,7 +310,7 @@ export class Carousel {
    */
   init(): void {
     const carousel = this.carousel;
-    const previous = carousel.MLCarousel;
+    const previous = Carousel.get(carousel);
 
     // Another carousel on this element has to be taken apart first, or this one would be built over it.
     if (previous && previous !== this) {
@@ -312,7 +329,7 @@ export class Carousel {
 
     this.originalHTML = carousel.innerHTML;
     this.total = slides.length;
-    this.current = Math.min(this.options.current, this.total - 1);
+    this.current = clamp(this.options.current, 0, this.total - 1);
     this.direction = 'next';
     this.slideWidth = carousel.offsetWidth + (isNaN(gutter) ? 0 : gutter);
 
@@ -328,8 +345,6 @@ export class Carousel {
 
     carousel.innerHTML = '<div class="carousel-viewer" style="overflow: hidden;">' + carousel.innerHTML + '</div>';
 
-    // TODO: Change markup instead of using <UL></UL>
-    // and slides are <LI>
     const ul = (carousel.querySelector('li.carousel-slide') as HTMLElement).parentNode as HTMLElement;
     const offset = this.options.infinite ? this.current + 1 : this.current;
 
@@ -350,7 +365,7 @@ export class Carousel {
     carousel.setAttribute('tabindex', '0');
     addClass(carousel, 'js-carousel-initialized');
 
-    carousel.MLCarousel = this;
+    running.push(this);
     this.initialized = true;
 
     this.bindEvents();
@@ -380,9 +395,9 @@ export class Carousel {
    * @param index - The index of the slide, counting from 0.
    */
   goTo(index: number): void {
-    const target = parseInt(String(index), 10);
+    const target = toInt(index, -1);
 
-    if (!this.initialized || this.animating || isNaN(target) || target < 0 || target >= this.total || target === this.current) {
+    if (!this.initialized || this.animating || target < 0 || target >= this.total || target === this.current) {
       return;
     }
 
@@ -445,8 +460,10 @@ export class Carousel {
     this.clearSlideTimer();
     this.unbindEvents(elements);
 
-    if (carousel.MLCarousel === this) {
-      delete carousel.MLCarousel;
+    const position = running.indexOf(this);
+
+    if (position > -1) {
+      running.splice(position, 1);
     }
 
     carousel.innerHTML = this.originalHTML;
@@ -466,7 +483,7 @@ export class Carousel {
     this.originalTabindex = null;
   }
 
-  /** Makes the Next and Previous links, in the order the original did: Next first. */
+  /** Makes the Next and Previous links, Next first. */
   private createNav(): { next: HTMLAnchorElement; prev: HTMLAnchorElement } {
     const next = create('a', { href: '#', class: 'carousel-nav next' });
     const prev = create('a', { href: '#', class: 'carousel-nav prev' });
@@ -534,6 +551,7 @@ export class Carousel {
     }
   }
 
+  /** Listens to the links, the dots, the end of a slide, a swipe and the keys, as the settings ask. */
   private bindEvents(): void {
     const elements = this.elements;
 
@@ -566,6 +584,7 @@ export class Carousel {
     }
   }
 
+  /** Removes every listener that `bindEvents()` added. */
   private unbindEvents(elements: CarouselElements): void {
     if (elements.dots) {
       nodeArr(elements.dots.querySelectorAll('a')).forEach((link) => removeEvt(link, 'click', this.handleDotClick));
@@ -674,6 +693,7 @@ export class Carousel {
     return !!durations && durations.split(',').every((duration) => parseFloat(duration) === 0);
   }
 
+  /** Cancels the timer that finishes a slide when the browser never says its transition has ended. */
   private clearSlideTimer(): void {
     if (this.slideTimer !== null) {
       clearTimeout(this.slideTimer);
@@ -785,6 +805,7 @@ export class Carousel {
     this.finishSlide();
   };
 
+  /** A dot was clicked: goes to its slide. */
   private handleDotClick = (e: Event): void => {
     const target = clicked(e) as HTMLAnchorElement;
 
@@ -793,6 +814,7 @@ export class Carousel {
     this.goTo(parseInt(target.rel, 10));
   };
 
+  /** Next or Previous was clicked. */
   private handlePaginationClick = (e: Event): void => {
     e.preventDefault();
 
@@ -819,6 +841,7 @@ export class Carousel {
     }
   };
 
+  /** A finger touched the list: starts a swipe, unless a slide is moving. */
   private handleDragStart = (e: Event): void => {
     // A slide that is moving cannot be grabbed.
     if (this.animating) {
@@ -832,6 +855,7 @@ export class Carousel {
     this.dragging = true;
   };
 
+  /** The finger moved: the list follows it, with no transition. */
   private handleDragAction = (e: Event): void => {
     const elements = this.elements;
 
@@ -848,6 +872,7 @@ export class Carousel {
     cssTransform(elements.ul, `translateX(${this.getTransform() - this.positions.x2}px)`);
   };
 
+  /** The finger was lifted: a swipe of more than 100px changes the slide, a shorter one snaps back. */
   private handleDragEnd = (): void => {
     if (!this.dragging) {
       return;

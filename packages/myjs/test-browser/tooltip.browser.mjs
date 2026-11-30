@@ -24,7 +24,8 @@ function writePage(dist) {
   const css = pathToFileURL(join(dist, 'css', 'tooltip.css')).href;
   const js = pathToFileURL(join(dist, 'global', 'tooltip.js')).href;
   const links = TIPS.map(
-    ([id, x, y]) => `<a id="${id}" href="#" rel="t1" data-tooltip="" style="position:absolute;left:${x}px;top:${y}px">${id}</a>`
+    ([id, x, y]) =>
+      `<a id="${id}" href="#" rel="t1" data-tooltip="" style="position:absolute;left:${x}px;top:${y}px">${id}</a>`
   ).join('\n');
 
   writeFileSync(
@@ -68,7 +69,9 @@ export async function run(browser, t) {
 
   const load = async () => {
     await browser.navigate(page.url);
-    await browser.evaluate(`window.__opened = 0; document.addEventListener('tooltip.opened', function () { window.__opened++; });`);
+    await browser.evaluate(
+      `window.__opened = 0; document.addEventListener('tooltip.opened', function () { window.__opened++; });`
+    );
   };
 
   const show = async (id, options) => {
@@ -92,7 +95,11 @@ export async function run(browser, t) {
           ? Math.abs((ol + or) / 2 - (tl + tr) / 2) <= 1
           : Math.abs((ot + ob) / 2 - (tt + tb) / 2) <= 8;
 
-      t.check(`align:${align} puts the tooltip beside the link, 7px away, centered`, r.align === align && Math.abs(gap - 7) <= 1 && centered, JSON.stringify(r));
+      t.check(
+        `align:${align} puts the tooltip beside the link, 7px away, centered`,
+        r.align === align && Math.abs(gap - 7) <= 1 && centered,
+        JSON.stringify(r)
+      );
     }
 
     const wide = await show('center', 'width:300');
@@ -100,50 +107,86 @@ export async function run(browser, t) {
 
     // smart: keeps the tooltip in the window
     const fits = await show('center', 'smart:true');
-    t.check('smart leaves a tooltip that fits where it is, and fires tooltip.opened once', fits.align === 'right' && fits.inWindow && fits.opened === 1, JSON.stringify(fits));
+    t.check(
+      'smart leaves a tooltip that fits where it is, and fires tooltip.opened once',
+      fits.align === 'right' && fits.inWindow && fits.opened === 1,
+      JSON.stringify(fits)
+    );
 
     await load();
     const edge = await show('edge', 'align:right');
-    t.check('without smart, a tooltip at the edge of the window overflows it', edge.inWindow === false, JSON.stringify(edge));
+    t.check(
+      'without smart, a tooltip at the edge of the window overflows it',
+      edge.inWindow === false,
+      JSON.stringify(edge)
+    );
 
     await load();
     const flipped = await show('edge', 'smart:true');
-    t.check('smart moves a tooltip at the right edge to the left, inside the window, firing tooltip.opened once', flipped.align === 'left' && flipped.inWindow && flipped.opened === 1, JSON.stringify(flipped));
+    t.check(
+      'smart moves a tooltip at the right edge to the left, inside the window, firing tooltip.opened once',
+      flipped.align === 'left' && flipped.inWindow && flipped.opened === 1,
+      JSON.stringify(flipped)
+    );
 
     await load();
     const off = await show('edge', 'smart:false');
-    t.check('smart:false is read as false (the original read it as true)', off.hung === false && off.align === 'right' && off.inWindow === false, JSON.stringify(off));
+    t.check(
+      'smart:false is read as false (the original read it as true)',
+      off.hung === false && off.align === 'right' && off.inWindow === false,
+      JSON.stringify(off)
+    );
 
     // The original froze the page here: it compared the position on the page with the window, so once the
     // page was scrolled the tooltip seemed to collide on every side.
     // The link is at y 900 on the page. At 300 and 600 it is well inside the window, so right fits. At 900 it is
     // at the very top edge, where a tooltip centered on it would stick out above: only bottom fits.
-    for (const [scroll, expected] of [[300, 'right'], [600, 'right'], [900, 'bottom']]) {
+    for (const [scroll, expected] of [
+      [300, 'right'],
+      [600, 'right'],
+      [900, 'bottom']
+    ]) {
       await load();
       await browser.evaluate(`window.scrollTo(0, ${scroll})`);
       await sleep(100);
       const r = await show('mid', 'smart:true');
 
-      t.check(`smart works with the page scrolled ${scroll}px (${expected}), and does not hang`, r.hung === false && r.align === expected && r.inWindow && r.opened === 1, JSON.stringify(r));
+      t.check(
+        `smart works with the page scrolled ${scroll}px (${expected}), and does not hang`,
+        r.hung === false && r.align === expected && r.inWindow && r.opened === 1,
+        JSON.stringify(r)
+      );
     }
 
     await load();
     await browser.evaluate('window.scrollTo(0, 890)');
     await sleep(100);
     const top = await show('mid', 'smart:true:align:top');
-    t.check('smart moves a tooltip that would be above the top of a scrolled window', top.hung === false && top.align !== 'top' && top.inWindow, JSON.stringify(top));
+    t.check(
+      'smart moves a tooltip that would be above the top of a scrolled window',
+      top.hung === false && top.align !== 'top' && top.inWindow,
+      JSON.stringify(top)
+    );
 
     // The original froze here too: it tried the alignments for ever.
     await load();
     await browser.resize(200, 150);
     await sleep(100);
     const none = await show('topleft', 'smart:true:width:400');
-    t.check('smart gives up, instead of hanging, when nothing fits', none.hung === false && none.active && none.opened === 1, JSON.stringify(none));
+    t.check(
+      'smart gives up, instead of hanging, when nothing fits',
+      none.hung === false && none.active && none.opened === 1,
+      JSON.stringify(none)
+    );
     await browser.resize(1000, 700);
 
     // Real pointer movement, so the browser does its own hit-testing for mouseover and mouseout.
     await load();
-    const center = JSON.parse(await browser.evaluate(`(function () { var r = document.getElementById('center').getBoundingClientRect(); return JSON.stringify({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); })()`));
+    const center = JSON.parse(
+      await browser.evaluate(
+        `(function () { var r = document.getElementById('center').getBoundingClientRect(); return JSON.stringify({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); })()`
+      )
+    );
 
     await browser.mouseMove(center.x, center.y);
     await sleep(150);
@@ -151,7 +194,11 @@ export async function run(browser, t) {
     await browser.mouseMove(5, 650);
     await sleep(150);
     const closed = await browser.evaluate(`!document.getElementById('t1').classList.contains('active')`);
-    t.check('moving the real mouse over the link opens the tooltip, and away from it closes it', opened === true && closed === true, `opened ${opened}, closed ${closed}`);
+    t.check(
+      'moving the real mouse over the link opens the tooltip, and away from it closes it',
+      opened === true && closed === true,
+      `opened ${opened}, closed ${closed}`
+    );
 
     // Tooltips made from a title: the original gave 30 of them 2 ids, because it used the time in ms.
     await load();

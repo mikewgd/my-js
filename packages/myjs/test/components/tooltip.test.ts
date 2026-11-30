@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Events, Tooltip } from '../../src';
-import type { ResolvedTooltipOptions, TooltipEventDetail, TooltipOptions } from '../../src';
+import type { TooltipEventDetail, TooltipOptions } from '../../src';
 
 const STATIC = `
   <a id="a" href="#" rel="t1" data-tooltip="">A</a>
@@ -15,7 +15,6 @@ const over = (el: Element) => el.dispatchEvent(new MouseEvent('mouseover', { bub
 const out = (el: Element) => el.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
 /** The class names of an element, sorted: their order does not matter. */
 const classes = (el: HTMLElement): string[] => Array.from(el.classList).sort();
-const options = (el: HTMLElement) => (el as unknown as { MLTooltip: ResolvedTooltipOptions }).MLTooltip;
 
 /** Puts the markup in the page and creates the tooltip, without starting it. */
 function create(html: string, settings?: TooltipOptions): Tooltip {
@@ -55,7 +54,12 @@ function tooltipBox(el: HTMLElement): void {
 
 /** The window, and how far the page is scrolled. */
 function windowBox(width: number, height: number, scrollX = 0, scrollY = 0): void {
-  const values: Record<string, number> = { innerWidth: width, innerHeight: height, pageXOffset: scrollX, pageYOffset: scrollY };
+  const values: Record<string, number> = {
+    innerWidth: width,
+    innerHeight: height,
+    pageXOffset: scrollX,
+    pageYOffset: scrollY
+  };
 
   Object.keys(values).forEach((name) => {
     if (!saved.some((entry) => entry[0] === name)) {
@@ -107,7 +111,9 @@ beforeEach(() => {
 
   // jsdom cannot compute a pseudo-element. The arrow is 7px wide.
   vi.spyOn(window, 'getComputedStyle').mockImplementation(((element: Element, pseudo?: string | null) =>
-    pseudo ? ({ getPropertyValue: () => '7px' } as unknown as CSSStyleDeclaration) : original(element)) as typeof window.getComputedStyle);
+    pseudo
+      ? ({ getPropertyValue: () => '7px' } as unknown as CSSStyleDeclaration)
+      : original(element)) as typeof window.getComputedStyle);
 });
 
 afterEach(() => {
@@ -164,7 +170,9 @@ describe('init', () => {
   });
 
   it('throws for an element with neither a rel nor a title, and gives back the titles of the ones made before it', () => {
-    const tooltip = create('<a id="a" href="#" data-tooltip="" title="Kept">A</a><a id="b" href="#" data-tooltip="">B</a>');
+    const tooltip = create(
+      '<a id="a" href="#" data-tooltip="" title="Kept">A</a><a id="b" href="#" data-tooltip="">B</a>'
+    );
 
     expect(() => tooltip.init()).toThrow('Element to show the tooltip must have a valid rel attribute.');
     expect($('#a').getAttribute('title')).toBe('Kept');
@@ -177,37 +185,46 @@ const $$ = (selector: string): HTMLElement[] => Array.from(document.querySelecto
 
 describe('options', () => {
   it('reads the options of an element from data-tooltip, as numbers and booleans', () => {
-    start('<a id="a" href="#" rel="t1" data-tooltip="width:300:align:BOTTOM:smart:true:delay:true:delayTime:500">A</a><div class="tooltip" id="t1"></div>');
+    start(
+      '<a id="a" href="#" rel="t1" data-tooltip="width:300:align:BOTTOM:smart:true:delay:true:delayTime:500">A</a><div class="tooltip" id="t1"></div>'
+    );
     tooltipBox($('#t1'));
     windowBox(1000, 700);
     box($('#a'), 450, 300, 39, 16);
+    const opened = record('tooltip.opened');
 
     over($('#a'));
 
-    expect(options($('#t1'))).toEqual({ width: 300, align: 'bottom', smart: true, delay: true, delayTime: 500 });
+    expect(opened[0].options).toEqual({ width: 300, align: 'bottom', smart: true, delay: true, delayTime: 500 });
   });
 
   it('uses the defaults for a value that is not valid', () => {
-    start('<a id="a" href="#" rel="t1" data-tooltip="width:wide:align:diagonal:smart:maybe:delay:2:delayTime:soon">A</a><div class="tooltip" id="t1"></div>');
+    start(
+      '<a id="a" href="#" rel="t1" data-tooltip="width:wide:align:diagonal:smart:maybe:delay:2:delayTime:soon">A</a><div class="tooltip" id="t1"></div>'
+    );
     layout();
+    const opened = record('tooltip.opened');
 
     over($('#a'));
 
-    expect(options($('#t1'))).toEqual({ width: 150, align: 'right', smart: false, delay: false, delayTime: 3000 });
+    expect(opened[0].options).toEqual({ width: 150, align: 'right', smart: false, delay: false, delayTime: 3000 });
   });
 
   // The original kept the string "false", which is truthy, so `smart:false` turned smart mode ON.
   it('reads smart:false and delay:false as false', () => {
-    start('<a id="a" href="#" rel="t1" data-tooltip="smart:false:delay:false">A</a><div class="tooltip" id="t1"></div>');
+    start(
+      '<a id="a" href="#" rel="t1" data-tooltip="smart:false:delay:false">A</a><div class="tooltip" id="t1"></div>'
+    );
     windowBox(1000, 700);
     box($('#a'), 930, 300, 31, 16);
     tooltipBox($('#t1'));
+    const opened = record('tooltip.opened');
 
     over($('#a'));
 
     // It overflows on the right, and is left there: smart would have moved it.
     expect($('#t1').classList.contains('tooltip-right-align')).toBe(true);
-    expect(options($('#t1')).smart).toBe(false);
+    expect(opened[0].options.smart).toBe(false);
   });
 
   // The original ignored the settings of the constructor.
@@ -241,13 +258,29 @@ describe('options', () => {
     expect(() => new Tooltip('fast' as unknown as TooltipOptions)).toThrow('Parameters must be objects.');
   });
 
-  it('records the options on the tooltip element', () => {
+  it('gives the options in the tooltip.opened event, and puts nothing on the tooltip element', () => {
     start(STATIC, { width: 220 });
     layout();
+    const opened = record('tooltip.opened');
 
     over($('#a'));
 
-    expect(options($('#t1'))).toEqual({ width: 220, align: 'right', smart: false, delay: false, delayTime: 3000 });
+    expect(opened[0].options).toEqual({ width: 220, align: 'right', smart: false, delay: false, delayTime: 3000 });
+    expect('MLTooltip' in $('#t1')).toBe(false);
+  });
+
+  it('closes a tooltip with the options it was opened with, also when the link changes its data-tooltip', () => {
+    start(STATIC);
+    layout();
+    const closed = record('tooltip.closed');
+
+    $('#a').setAttribute('data-tooltip', 'width:222');
+    over($('#a'));
+    $('#a').setAttribute('data-tooltip', 'width:333');
+    out($('#a'));
+
+    expect(closed).toHaveLength(1);
+    expect(closed[0].options.width).toBe(222);
   });
 });
 
@@ -530,7 +563,9 @@ describe('a tooltip made from the title', () => {
   it('makes a tooltip with the documented markup, and moves the title to data-title', () => {
     start(DYNAMIC);
 
-    expect($('.tooltip').outerHTML).toBe(`<div id="${$('#a').getAttribute('rel')}" class="tooltip"><div class="tooltip-content"><p>Hello there</p></div></div>`);
+    expect($('.tooltip').outerHTML).toBe(
+      `<div id="${$('#a').getAttribute('rel')}" class="tooltip"><div class="tooltip-content"><p>Hello there</p></div></div>`
+    );
     expect($('#a').hasAttribute('title')).toBe(false);
     expect($('#a').getAttribute('data-title')).toBe('Hello there');
     expect($('.tooltip').parentNode).toBe(document.body);
@@ -647,7 +682,9 @@ describe('destroy', () => {
 // Original behavior. They are in the quirks backlog in MIGRATION.md.
 describe('the element under the mouse', () => {
   it('throws when the mouse is over a child of the element, which has no rel (original behavior)', () => {
-    start('<a id="a" href="#" rel="t1" data-tooltip=""><span id="s">icon</span></a><div class="tooltip" id="t1"></div>');
+    start(
+      '<a id="a" href="#" rel="t1" data-tooltip=""><span id="s">icon</span></a><div class="tooltip" id="t1"></div>'
+    );
 
     const messages = uncaught(() => over($('#s')));
 

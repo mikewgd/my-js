@@ -1,0 +1,14 @@
+# Generated, vendored or not code. The scripts below only name the files Prettier should format (TypeScript,
+# JavaScript, Sass and CSS); this file keeps editors from formatting the rest.
+node_modules
+dist
+coverage
+legacy
+package-lock.json
+apps/docs/.astro
+apps/docs/dist
+apps/docs/src/content/docs/api
+*.md
+*.mdx
+*.html
+*.astro

@@ -1,4 +1,4 @@
-import { extend, getStyle, isNum, isUndef } from '../../core';
+import { assertElement, clamp, extend, getStyle, isNum, isUndef } from '../../core';
 
 /** The names of the built-in easing functions. */
 export type EasingName = 'linear' | 'elastic' | 'quad' | 'quint' | 'circ' | 'back' | 'bounce';
@@ -75,17 +75,20 @@ const DEFAULTS: ResolvedOptions = {
   easing: EASING.linear
 };
 
-// NOTE: I see a lot of function defined outside the class, why is that?
+/** Whether `value` is the name of a built-in easing. */
 function isEasingName(value: unknown): value is EasingName {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(EASING, value);
 }
 
 /**
- * Settings with `base` underneath: whatever `params` does not give, or gives wrongly,
+ * Settings with `base` underneath: whatever `settings` does not give, or gives wrongly,
  * comes from `base`.
  */
-function resolveOptions(base: ResolvedOptions, params?: AnimateOptions): ResolvedOptions {
-  const merged = extend<AnimateOptions, AnimateOptions>(base, isUndef(params, true) ? {} : (params as AnimateOptions));
+function resolveOptions(base: ResolvedOptions, settings?: AnimateOptions): ResolvedOptions {
+  const merged = extend<AnimateOptions, AnimateOptions>(
+    base,
+    isUndef(settings, true) ? {} : (settings as AnimateOptions)
+  );
   let easing = base.easing;
 
   if (typeof merged.easing === 'function') {
@@ -100,12 +103,12 @@ function resolveOptions(base: ResolvedOptions, params?: AnimateOptions): Resolve
   };
 }
 
-// TODO: Maybe this should be a utility function?
 /** The current value of a CSS property in px, or `NaN` if it is not a number (`auto`, ...). */
 function readPx(element: HTMLElement, property: string): number {
   return parseFloat(getStyle(element, property));
 }
 
+/** Whether a target is relative (`'+25'`, `'-10'`), not a place to go to. */
 function isRelative(target: number | string): boolean {
   const first = String(target).charAt(0);
 
@@ -145,9 +148,6 @@ function isRelative(target: number | string): boolean {
  *   .to({ opacity: 1, height: '+50' });
  * ```
  */
-
-// TODO: Fixing the delay issue and not have to worry about that last `.to`
-// TODO: Any other enhancements that could be made?
 export class Animate {
   private element: HTMLElement;
   private options: ResolvedOptions;
@@ -160,9 +160,7 @@ export class Animate {
    * @throws If `element` is not an element.
    */
   constructor(element: HTMLElement, settings?: AnimateOptions) {
-    if (isUndef(element) || isUndef(element.tagName)) {
-      throw new Error('You can only animate a valid element on the page.');
-    }
+    assertElement(element, 'You can only animate a valid element on the page.');
 
     this.element = element;
     this.options = resolveOptions(DEFAULTS, settings);
@@ -245,10 +243,10 @@ export class Animate {
     }
 
     const step = (): void => {
-      const progress = Math.min(Math.max((Date.now() - start) / duration, 0), 1);
+      const progress = clamp((Date.now() - start) / duration, 0, 1);
       const eased = options.easing(progress);
 
-      // The current values are read again on every frame, as the original did. For an
+      // The current values are read again on every frame. For an
       // absolute target that means the easing is applied to the distance that is left,
       // not to the whole move.
       const current: Record<string, number> = {};
@@ -264,8 +262,8 @@ export class Animate {
           ? initial[name] + parseFloat(String(target)) * eased
           : current[name] + (parseFloat(String(target)) - current[name]) * eased;
 
-        // Not a number: the property is not px (`auto`), or the target is not a number. The
-        // browser ignored the `NaNpx` the original wrote, so there is nothing to write.
+        // Not a number: the property is not px (`auto`), or the target is not a number.
+        // The browser would ignore `NaNpx`, so there is nothing to write.
         if (isNaN(value)) {
           continue;
         }

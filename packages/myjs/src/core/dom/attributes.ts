@@ -6,7 +6,6 @@
  * @param element - Element to read from.
  * @param name - Attribute name without the `data-` prefix.
  */
-// TODO: Allow if name not provided to show all `data-` prefixed attributes?
 export function data(element: Element, name: string): string | null {
   return element.getAttribute('data-' + name);
 }
@@ -17,9 +16,8 @@ export function data(element: Element, name: string): string | null {
  * Pass an array of names to read several at once. The result then maps each
  * name to its value, and attributes that are not set are left out.
  *
- * Every attribute is returned as a string, including `class` and `style`. (The
- * original `ML.El.getAttr(el, 'style')` returned the `style` object instead.
- * Use `element.style` for that.)
+ * Every attribute is returned as a string, including `class` and `style`. Use
+ * `element.style` for the style object.
  *
  * @param element - Element to read from.
  * @param name - Attribute name, e.g. `href`.

@@ -51,6 +51,18 @@ document.addEventListener('modal.opened', function (event) {
 - Resizing the window can throw the centering of the modal off.
 - Clicking the overlay (the dark area behind the modal) closes the modal.
 
+## Enhancements
+
+A checklist. An unticked item is **not built**, and not promised: it says what is missing today. A ticked item has been built.
+
+- [ ] **Keyboard and screen readers.** Esc does not close a modal, the focus is not moved into it or kept there, and the markup has no `role="dialog"`, `aria-modal` or label.
+- [ ] **Centering on resize.** A modal is centered when it opens, so resizing the window can throw it off.
+- [ ] **A modal the overlay cannot close.** A `static` setting, for a modal that has to be answered.
+- [ ] **Stacking.** Moving the modal to `<body>` when it opens would stop an ancestor's stacking context from drawing it under the overlay.
+- [ ] **`z-index` variables.** The overlay is 1 and the modal is 2. A setting would let a page change them.
+- [ ] **Cancelable events.** A `modal.beforeopen` event that a listener can cancel.
+- [ ] **More than one modal at a time.** Showing a modal hides the one that is open.
+
 ## API
 
 See the generated [`Modal` class reference](/api/classes/modal/) for every method and option.

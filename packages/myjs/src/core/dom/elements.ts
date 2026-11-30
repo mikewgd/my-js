@@ -1,3 +1,21 @@
+/**
+ * Throws unless `value` is an element.
+ *
+ * @param value - What to check.
+ * @param message - The message of the error. Say what the element is for.
+ * @throws If `value` is `null`, `undefined`, or anything that is not an element.
+ *
+ * @example
+ * ```ts
+ * assertElement(element, 'The carousel element must be an HTMLElement.');
+ * ```
+ */
+export function assertElement(value: unknown, message?: string): asserts value is HTMLElement {
+  if (!value || (value as Node).nodeType !== 1) {
+    throw new Error(message || 'Expected an element.');
+  }
+}
+
 /** Attributes for {@link create}. Values are converted to strings. */
 export type ElementAttrs = Record<string, string | number>;
 

@@ -69,7 +69,9 @@ describe('chaining', () => {
     const el = box();
     const animation = new Animate(el);
 
-    expect(() => animation.to({ width: '+25' }).delay(100).to({ opacity: 0 }).delay(200).to({ height: '+50' })).not.toThrow();
+    expect(() =>
+      animation.to({ width: '+25' }).delay(100).to({ opacity: 0 }).delay(200).to({ height: '+50' })
+    ).not.toThrow();
 
     tick(500);
 
@@ -316,7 +318,11 @@ describe('settings', () => {
     expect(fallback.times[0]).toBeLessThan(216);
 
     const fromConstructor = stamp();
-    new Animate(box(), { duration: 300 }).to({ width: 100 }, { duration: 'abc' as unknown as number }, fromConstructor.call);
+    new Animate(box(), { duration: 300 }).to(
+      { width: 100 },
+      { duration: 'abc' as unknown as number },
+      fromConstructor.call
+    );
     tick(1000);
     expect(fromConstructor.times[0]).toBeGreaterThanOrEqual(300);
     expect(fromConstructor.times[0]).toBeLessThan(320);

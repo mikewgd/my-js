@@ -2,7 +2,6 @@ import {
   $q,
   $qAll,
   addClass,
-  bool,
   clicked,
   create,
   customEventTrigger,
@@ -11,13 +10,13 @@ import {
   evt,
   extend,
   hasClass,
-  isBool,
-  isNum,
   isUndef,
   parObj,
   removeClass,
   removeEvt,
   setStyles,
+  toBool,
+  toInt,
   windowDimen
 } from '../../core';
 
@@ -72,15 +71,10 @@ export interface ResolvedTooltipOptions {
   delayTime: number;
 }
 
-/** A tooltip element. `MLTooltip` holds the options it was last shown with. */
-export interface TooltipElement extends HTMLDivElement {
-  MLTooltip?: ResolvedTooltipOptions;
-}
-
 /** Value of `event.detail` for the `tooltip.*` custom events. */
 export interface TooltipEventDetail {
   /** The tooltip element. */
-  tooltip: TooltipElement;
+  tooltip: HTMLElement;
   /** The options the tooltip was shown with. */
   options: ResolvedTooltipOptions;
 }
@@ -100,25 +94,28 @@ const ALIGNMENT_CLASSES = ['tooltip-left-align', 'tooltip-right-align', 'tooltip
 
 let dynamicCount = 0;
 
+/** Whether `value` is one of the four alignments. */
 function isAlign(value: string): value is TooltipAlign {
   return value === 'left' || value === 'right' || value === 'top' || value === 'bottom';
 }
 
 /**
- * Settings with `base` underneath: whatever `params` does not give, or gives wrongly, comes from
- * `base`. The values of `params` can be strings, as they are when they come from `data-tooltip`.
+ * Settings with `base` underneath: whatever `settings` does not give, or gives wrongly, comes from
+ * `base`. The values of `settings` can be strings, as they are when they come from `data-tooltip`.
  */
-function resolveOptions(base: ResolvedTooltipOptions, params?: object): ResolvedTooltipOptions {
-  const merged = extend<object, object>(base, isUndef(params, true) ? {} : (params as object)) as Record<string, unknown>;
+function resolveOptions(base: ResolvedTooltipOptions, settings?: object): ResolvedTooltipOptions {
+  const merged = extend<object, object>(base, isUndef(settings, true) ? {} : (settings as object)) as Record<
+    string,
+    unknown
+  >;
   const align = String(merged.align).toLowerCase();
-  const width = parseInt(String(merged.width), 10);
 
   return {
-    width: isNaN(width) ? base.width : width,
+    width: toInt(merged.width, base.width),
     align: isAlign(align) ? align : base.align,
-    smart: isBool(merged.smart) ? bool(merged.smart) === true : base.smart,
-    delay: isBool(merged.delay) ? bool(merged.delay) === true : base.delay,
-    delayTime: isNum(merged.delayTime) ? Number(merged.delayTime) : base.delayTime
+    smart: toBool(merged.smart, base.smart),
+    delay: toBool(merged.delay, base.delay),
+    delayTime: toInt(merged.delayTime, base.delayTime)
   };
 }
 
@@ -131,7 +128,6 @@ function resolveOptions(base: ResolvedTooltipOptions, params?: object): Resolved
  * - Valid alignments are `right`, `left`, `top` and `bottom`, relative to the element that opens the tooltip.
  * - With `smart: true` the tooltip only checks that it fits in the window.
  * - An element with a `title` and no `rel` gets a tooltip made from the `title`.
- * - Every tooltip element gets `MLTooltip` added to it, with the options it was shown with.
  * - The settings you give the constructor are the defaults for every tooltip, and `data-tooltip` overrides them.
  *
  * | Event | Fired when | `event.detail` |
@@ -176,15 +172,15 @@ function resolveOptions(base: ResolvedTooltipOptions, params?: object): Resolved
  * });
  * ```
  */
-
-// TODO: Any other enhancements you would suggest?
-
 export class Tooltip {
   private options: ResolvedTooltipOptions;
-  private tooltips: TooltipElement[] = [];
-  // TODO: change this to allow more than just <a>.
-  // NOTE: Also not crazy about the name `tips` does that make sense?
-  private tips: HTMLAnchorElement[] = [];
+  private tooltips: HTMLElement[] = [];
+
+  /** The elements that open a tooltip: the ones with `data-tooltip`. */
+  private triggers: HTMLAnchorElement[] = [];
+
+  /** The options each tooltip that has been shown was shown with, to close it with the same ones. */
+  private shown: Array<[HTMLElement, ResolvedTooltipOptions]> = [];
   private delayTimer: ReturnType<typeof setTimeout> | null = null;
 
   /**
@@ -204,15 +200,15 @@ export class Tooltip {
   init(): void {
     this.destroy();
 
-    // NOTE: How come not in constructor?
-    this.tips = $qAll<HTMLAnchorElement>('[data-tooltip]');
+    // The page is read here, not in the constructor: it can change, and init() can be called again.
+    this.triggers = $qAll<HTMLAnchorElement>('[data-tooltip]');
 
-    this.tips.forEach((tip) => {
-      if (isUndef(tip.rel, true)) {
-        if (tip.title) {
+    this.triggers.forEach((trigger) => {
+      if (isUndef(trigger.rel, true)) {
+        if (trigger.title) {
           dynamicCount++;
-          tip.rel = `MLTooltip-${dynamicCount}`;
-          this.createTooltip(tip);
+          trigger.rel = `MLTooltip-${dynamicCount}`;
+          this.createTooltip(trigger);
         } else {
           // Gives back the titles of the tooltips made so far.
           this.destroy();
@@ -221,7 +217,7 @@ export class Tooltip {
       }
     });
 
-    this.tooltips = $qAll<TooltipElement>('.tooltip');
+    this.tooltips = $qAll('.tooltip');
 
     if (this.tooltips.length < 1) {
       throw new Error('There are no tooltips on the page.');
@@ -233,7 +229,7 @@ export class Tooltip {
   /**
    * Shows the tooltip of an element, next to it.
    *
-   * @param tip - The element that opens the tooltip. Its `rel` is the id of the tooltip.
+   * @param trigger - The element that opens the tooltip. Its `rel` is the id of the tooltip.
    * @param options - Overrides the settings of the constructor, for this tooltip.
    * @throws If no element has the id in `rel`.
    *
@@ -242,8 +238,8 @@ export class Tooltip {
    * tooltips.show(link, { width: 400, align: 'top' });
    * ```
    */
-  show(tip: HTMLAnchorElement, options?: TooltipOptions): void {
-    this.open(tip, options);
+  show(trigger: HTMLAnchorElement, options?: TooltipOptions): void {
+    this.open(trigger, options);
   }
 
   /** Hides every tooltip. */
@@ -252,7 +248,7 @@ export class Tooltip {
       if (hasClass(tooltip, 'active')) {
         customEventTrigger<TooltipEventDetail>('tooltip.closed', {
           tooltip: tooltip,
-          options: tooltip.MLTooltip || this.options
+          options: this.optionsOf(tooltip)
         });
         removeClass(tooltip, 'active');
       }
@@ -266,23 +262,23 @@ export class Tooltip {
   destroy(): void {
     this.clearDelay();
 
-    this.tips.forEach((tip) => {
-      removeEvt(tip, 'mouseover', this.handleMouseOver);
-      removeEvt(tip, 'mouseout', this.handleMouseOut);
+    this.triggers.forEach((trigger) => {
+      removeEvt(trigger, 'mouseover', this.handleMouseOver);
+      removeEvt(trigger, 'mouseout', this.handleMouseOut);
 
-      const title = data(tip, 'title');
+      const title = data(trigger, 'title');
 
       if (title) {
-        const tooltip = document.getElementById(tip.rel);
+        const tooltip = document.getElementById(trigger.rel);
 
-        tip.title = title;
-        tip.removeAttribute('data-title');
+        trigger.title = title;
+        trigger.removeAttribute('data-title');
 
         if (tooltip && tooltip.parentNode) {
           tooltip.parentNode.removeChild(tooltip);
         }
 
-        tip.removeAttribute('rel');
+        trigger.removeAttribute('rel');
       }
     });
 
@@ -293,7 +289,8 @@ export class Tooltip {
     });
 
     this.tooltips = [];
-    this.tips = [];
+    this.triggers = [];
+    this.shown = [];
   }
 
   /** Makes the tooltip of an element that has a `title`. */
@@ -313,13 +310,15 @@ export class Tooltip {
     document.body.appendChild(tooltip);
   }
 
+  /** Listens for the mouse on every trigger. */
   private bindEvents(): void {
-    this.tips.forEach((tip) => {
-      evt(tip, 'mouseover', this.handleMouseOver);
-      evt(tip, 'mouseout', this.handleMouseOut);
+    this.triggers.forEach((trigger) => {
+      evt(trigger, 'mouseover', this.handleMouseOver);
+      evt(trigger, 'mouseout', this.handleMouseOut);
     });
   }
 
+  /** Cancels the wait before a tooltip closes. */
   private clearDelay(): void {
     if (this.delayTimer !== null) {
       clearTimeout(this.delayTimer);
@@ -328,35 +327,54 @@ export class Tooltip {
   }
 
   /** Shows a tooltip. `options` can hold strings, as they do when they come from `data-tooltip`. */
-  private open(tip: HTMLAnchorElement, options?: object): void {
-    const tooltip = $q<TooltipElement>('#' + tip.rel);
+  private open(trigger: HTMLAnchorElement, options?: object): void {
+    const tooltip = $q('#' + trigger.rel);
     const resolved = resolveOptions(this.options, options);
 
-    // TODO: Should `options` handle this? Not sure if I need to
-    // attach an object to the HTML element.
-    tooltip.MLTooltip = resolved;
+    this.remember(tooltip, resolved);
     addClass(tooltip, 'active');
 
-    this.place(tip, tooltip, resolved.align, resolved.width);
+    this.place(trigger, tooltip, resolved.align, resolved.width);
 
     if (resolved.smart && this.overflows(tooltip)) {
-      this.fit(tip, tooltip, resolved);
+      this.fit(trigger, tooltip, resolved);
     }
 
     customEventTrigger<TooltipEventDetail>('tooltip.opened', { tooltip: tooltip, options: resolved });
+  }
+
+  /** Keeps the options a tooltip is shown with, in place of the ones it was shown with before. */
+  private remember(tooltip: HTMLElement, options: ResolvedTooltipOptions): void {
+    for (let i = this.shown.length - 1; i >= 0; i--) {
+      if (this.shown[i][0] === tooltip) {
+        this.shown.splice(i, 1);
+      }
+    }
+
+    this.shown.push([tooltip, options]);
+  }
+
+  /** The options a tooltip was shown with, or the settings of the constructor if it has not been shown. */
+  private optionsOf(tooltip: HTMLElement): ResolvedTooltipOptions {
+    for (let i = 0; i < this.shown.length; i++) {
+      if (this.shown[i][0] === tooltip) {
+        return this.shown[i][1];
+      }
+    }
+
+    return this.options;
   }
 
   /**
    * Moves a tooltip that does not fit in the window to somewhere it does.
    *
    * It tries each alignment at the current width. If none fits, it tries them again at the default width.
-   * If none fits then either, it goes back to the alignment and width that were asked for: the original
-   * looped forever here.
+   * If none fits then either, it goes back to the alignment and width that were asked for.
    */
-  private fit(tip: HTMLAnchorElement, tooltip: TooltipElement, options: ResolvedTooltipOptions): void {
+  private fit(trigger: HTMLAnchorElement, tooltip: HTMLElement, options: ResolvedTooltipOptions): void {
     for (let round = 0; round < 2; round++) {
       if (round === 1) {
-        this.place(tip, tooltip, options.align, DEFAULTS.width);
+        this.place(trigger, tooltip, options.align, DEFAULTS.width);
 
         if (!this.overflows(tooltip)) {
           return;
@@ -364,7 +382,7 @@ export class Tooltip {
       }
 
       for (let i = 0; i < ALIGNS.length; i++) {
-        this.place(tip, tooltip, ALIGNS[i], null);
+        this.place(trigger, tooltip, ALIGNS[i], null);
 
         if (!this.overflows(tooltip)) {
           return;
@@ -372,26 +390,26 @@ export class Tooltip {
       }
     }
 
-    this.place(tip, tooltip, options.align, options.width);
+    this.place(trigger, tooltip, options.align, options.width);
   }
 
   /** Sets the width (if there is one), the alignment class and the position of a tooltip. */
-  private place(tip: HTMLAnchorElement, tooltip: TooltipElement, align: TooltipAlign, width: number | null): void {
+  private place(trigger: HTMLAnchorElement, tooltip: HTMLElement, align: TooltipAlign, width: number | null): void {
     if (width !== null) {
       tooltip.style.width = width + 'px';
     }
 
     removeClass(tooltip, ALIGNMENT_CLASSES.join(' '), true);
     addClass(tooltip, `tooltip-${align}-align`);
-    this.setPosition(tip, tooltip, align);
+    this.setPosition(trigger, tooltip, align);
   }
 
   /**
    * Returns `true` if the tooltip is not all inside the window. `dimens` gives a position on the page,
-   * so the scroll is taken off to get one in the window. (The original compared the page position with
-   * the window, which is wrong once the page is scrolled.)
+   * so the scroll is taken off to get one in the window. (A page position is not comparable with the
+   * window once the page is scrolled.)
    */
-  private overflows(tooltip: TooltipElement): boolean {
+  private overflows(tooltip: HTMLElement): boolean {
     const viewport = windowDimen();
     const rect = dimens(tooltip);
     const left = rect.x - window.pageXOffset;
@@ -401,8 +419,8 @@ export class Tooltip {
   }
 
   /** Sets the position of the tooltip. */
-  private setPosition(tip: HTMLAnchorElement, tooltip: TooltipElement, align: TooltipAlign): void {
-    const tipDimens = dimens(tip);
+  private setPosition(trigger: HTMLAnchorElement, tooltip: HTMLElement, align: TooltipAlign): void {
+    const tipDimens = dimens(trigger);
     const tooltipDimens = dimens(tooltip);
     const arrowSize = parseInt(window.getComputedStyle(tooltip, '::after').getPropertyValue('width'), 10);
 
@@ -440,18 +458,19 @@ export class Tooltip {
   // Handlers are arrow-function properties so each one is a single stable
   // function reference. removeEvt() needs the exact function passed to evt().
 
+  /** The mouse is over a trigger: opens its tooltip. */
   private handleMouseOver = (e: Event): void => {
-    const tip = clicked(e) as HTMLAnchorElement;
-    const attr = data(tip, 'tooltip');
+    const trigger = clicked(e) as HTMLAnchorElement;
+    const attr = data(trigger, 'tooltip');
 
     this.clearDelay();
-    this.open(tip, parObj(attr === null ? '' : attr));
+    this.open(trigger, parObj(attr === null ? '' : attr));
   };
 
+  /** The mouse left a trigger: closes the tooltips, after the delay if the tooltip has one. */
   private handleMouseOut = (e: Event): void => {
-    const tip = clicked(e) as HTMLAnchorElement;
-    const tooltip = $q<TooltipElement>('#' + tip.rel);
-    const options = tooltip.MLTooltip || this.options;
+    const trigger = clicked(e) as HTMLAnchorElement;
+    const options = this.optionsOf($q('#' + trigger.rel));
 
     if (options.delay) {
       this.delayTimer = setTimeout(() => {

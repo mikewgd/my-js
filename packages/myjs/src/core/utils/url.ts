@@ -6,7 +6,7 @@
  * through `encodeURIComponent`. Properties whose value is `null` or `undefined`
  * are left out.
  *
- * @param params - A query string, or an object of parameter names and values.
+ * @param values - A query string, or an object of parameter names and values.
  *
  * @example
  * ```ts
@@ -15,12 +15,12 @@
  * urlParams({ q: 'a b', skip: undefined });       // 'q=a%20b'
  * ```
  */
-export function urlParams(params: object | string): string {
-  if (typeof params === 'string') {
-    return params;
+export function urlParams(values: object | string): string {
+  if (typeof values === 'string') {
+    return values;
   }
 
-  const bag = params as Record<string, unknown>;
+  const bag = values as Record<string, unknown>;
   const result: string[] = [];
 
   for (const prop in bag) {

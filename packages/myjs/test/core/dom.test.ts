@@ -3,6 +3,7 @@ import {
   $q,
   $qAll,
   addClass,
+  assertElement,
   clean,
   clicked,
   collides,
@@ -20,10 +21,12 @@ import {
   hasClass,
   isBound,
   position,
+  ready,
   removeClass,
   removeEvt,
   setStyles,
   toggleClass,
+  triggerEvent,
   windowDimen
 } from '../../src/core';
 
@@ -34,7 +37,10 @@ afterEach(() => {
 });
 
 /** jsdom has no layout, so every `offset*` is 0. Stub the ones a test needs. */
-function layout(el: HTMLElement, box: { left?: number; top?: number; width?: number; height?: number; parent?: HTMLElement | null }): HTMLElement {
+function layout(
+  el: HTMLElement,
+  box: { left?: number; top?: number; width?: number; height?: number; parent?: HTMLElement | null }
+): HTMLElement {
   Object.defineProperty(el, 'offsetLeft', { value: box.left ?? 0, configurable: true });
   Object.defineProperty(el, 'offsetTop', { value: box.top ?? 0, configurable: true });
   Object.defineProperty(el, 'offsetWidth', { value: box.width ?? 0, configurable: true });
@@ -48,7 +54,7 @@ describe('query', () => {
     document.body.innerHTML = '<p id="a"></p>';
 
     expect($q('#a').id).toBe('a');
-    expect(() => $q('#nope')).toThrow('Element can\'t be found.');
+    expect(() => $q('#nope')).toThrow("Element can't be found.");
   });
 
   it('$qAll returns an array and never throws', () => {
@@ -60,7 +66,8 @@ describe('query', () => {
 });
 
 describe('findParent', () => {
-  const html = '<div id="outer" class="box wrap"><div id="inner" class="box"><p><span id="child"></span></p></div></div>';
+  const html =
+    '<div id="outer" class="box wrap"><div id="inner" class="box"><p><span id="child"></span></p></div></div>';
 
   it('returns the closest ancestor with the tag and class', () => {
     document.body.innerHTML = html;
@@ -453,5 +460,109 @@ describe('styles', () => {
     expect(el.style.top).toBe('');
     expect(el.style.left).toBe('');
     expect(el.style.opacity).toBe('0.5');
+  });
+});
+
+describe('triggerEvent', () => {
+  it('dispatches a plain event that bubbles, with the type given', () => {
+    document.body.innerHTML = '<form id="f"><select id="s"></select></form>';
+    const seen: Event[] = [];
+
+    document.getElementById('f')?.addEventListener('change', (e) => seen.push(e));
+    triggerEvent(document.getElementById('s') as HTMLElement, 'change');
+
+    expect(seen).toHaveLength(1);
+    expect(seen[0].type).toBe('change');
+    expect(seen[0].bubbles).toBe(true);
+    expect((seen[0].target as HTMLElement).id).toBe('s');
+    expect(seen[0].cancelable).toBe(false);
+  });
+
+  it('does not bubble when it is told not to', () => {
+    document.body.innerHTML = '<form id="f"><input id="i"></form>';
+    const form = vi.fn();
+    const input = vi.fn();
+
+    document.getElementById('f')?.addEventListener('focus', form);
+    document.getElementById('i')?.addEventListener('focus', input);
+    triggerEvent(document.getElementById('i') as HTMLElement, 'focus', false);
+
+    expect(input).toHaveBeenCalledTimes(1);
+    expect(form).not.toHaveBeenCalled();
+  });
+
+  it('works on document and window', () => {
+    const onDocument = vi.fn();
+    const onWindow = vi.fn();
+
+    document.addEventListener('ping', onDocument);
+    window.addEventListener('ping', onWindow);
+    triggerEvent(document, 'ping', false); // an event on document that bubbles reaches window too
+    triggerEvent(window, 'ping');
+    document.removeEventListener('ping', onDocument);
+    window.removeEventListener('ping', onWindow);
+
+    expect(onDocument).toHaveBeenCalledTimes(1);
+    expect(onWindow).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ready', () => {
+  it('calls the callback at once when the DOM is ready', () => {
+    const callback = vi.fn();
+
+    ready(callback);
+
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(Events).toHaveLength(0);
+  });
+
+  it('waits for DOMContentLoaded while the page is loading, and calls the callback once', () => {
+    vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading');
+    const callback = vi.fn();
+
+    ready(callback);
+    expect(callback).not.toHaveBeenCalled();
+    expect(Events).toHaveLength(1);
+
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(Events).toHaveLength(0);
+  });
+
+  it('returns a function that cancels the wait', () => {
+    vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading');
+    const callback = vi.fn();
+    const cancel = ready(callback);
+
+    cancel();
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+
+    expect(callback).not.toHaveBeenCalled();
+    expect(Events).toHaveLength(0);
+    expect(() => cancel()).not.toThrow();
+  });
+
+  it('gives back a function that does nothing when the DOM was already ready', () => {
+    expect(() => ready(() => {})()).not.toThrow();
+  });
+});
+
+describe('assertElement', () => {
+  it('accepts an element', () => {
+    expect(() => assertElement(document.createElement('div'))).not.toThrow();
+    expect(() => assertElement(document.body)).not.toThrow();
+  });
+
+  it('throws for anything else, with the message given', () => {
+    [null, undefined, 0, '', 'div', {}, [], document, document.createTextNode('x')].forEach((value) => {
+      expect(() => assertElement(value, 'It must be an element.')).toThrow('It must be an element.');
+    });
+  });
+
+  it('has a default message', () => {
+    expect(() => assertElement(null)).toThrow('Expected an element.');
   });
 });

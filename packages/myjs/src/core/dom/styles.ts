@@ -75,8 +75,8 @@ export function getStyle(element: Element, properties: string | string[]): strin
  * Sets inline styles on an element.
  *
  * Properties are DOM names, in camelCase: `marginLeft`, not `margin-left`. They are
- * assigned to `element.style` as they are, as the original did. (`style.setProperty`
- * needs hyphenated names and silently ignores camelCase ones.)
+ * assigned to `element.style` as they are. (`style.setProperty` needs hyphenated names
+ * and silently ignores camelCase ones.)
  *
  * @param element - Element to style.
  * @param styles - Property names and values.

@@ -10,7 +10,20 @@ import { pathToFileURL } from 'node:url';
 export const name = 'dropdown (real browser)';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December'
+];
 
 // A select 900px down a page that is 3000px tall, in normal flow: nothing on the page is positioned, so the
 // offsetParent of the dropdown is <body> and its offsetTop is its position on the page, as on most pages.
@@ -73,7 +86,8 @@ export async function run(browser, t) {
     await browser.evaluate('window.scrollTo(0, 600)');
     await sleep(100);
 
-    const center = (selector) => `(function () { var r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return JSON.stringify({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); })()`;
+    const center = (selector) =>
+      `(function () { var r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return JSON.stringify({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); })()`;
     const link = JSON.parse(await browser.evaluate(center('.dropdown-link')));
 
     await browser.mouseClick(link.x, link.y);
@@ -84,10 +98,18 @@ export async function run(browser, t) {
 
     await browser.mouseClick(march.x, march.y);
     await sleep(100);
-    const state = JSON.parse(await browser.evaluate(`JSON.stringify({ value: document.getElementById('s').value, shown: document.querySelector('.dropdown-link').textContent, open: document.querySelector('.dropdown').classList.contains('active') })`));
+    const state = JSON.parse(
+      await browser.evaluate(
+        `JSON.stringify({ value: document.getElementById('s').value, shown: document.querySelector('.dropdown-link').textContent, open: document.querySelector('.dropdown').classList.contains('active') })`
+      )
+    );
 
     t.check('a real click on the link opens the menu', opened === true);
-    t.check('a real click on an option chooses it, and closes the menu', state.value === '3' && state.shown === 'March' && state.open === false, JSON.stringify(state));
+    t.check(
+      'a real click on an option chooses it, and closes the menu',
+      state.value === '3' && state.shown === 'March' && state.open === false,
+      JSON.stringify(state)
+    );
 
     const errors = browser.exceptions();
 

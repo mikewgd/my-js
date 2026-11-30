@@ -1,47 +1,74 @@
 // Guards the conventions the build and the docs rely on, so a half-wired
 // component fails here instead of silently missing from a bundle.
+//
+// A component has markup or CSS (a Modal, a Carousel). A utility is behavior only (Ajax, Breakpoints). Each lives in
+// src/<group>/<name>/ and has its docs page in apps/docs/src/content/docs/<group>/<name>.mdx.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const src = join(import.meta.dirname, '..', 'src');
-const components = readdirSync(join(src, 'components'), { withFileTypes: true })
-  .filter((d) => d.isDirectory())
-  .map((d) => d.name);
+const docs = join(import.meta.dirname, '..', '..', '..', 'apps', 'docs', 'src', 'content', 'docs');
+const GROUPS = ['components', 'utilities'];
 
-describe('component folders', () => {
-  it('finds at least one component', () => {
-    expect(components.length).toBeGreaterThan(0);
+const modules = GROUPS.flatMap((group) =>
+  readdirSync(join(src, group), { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => ({ group, name: d.name, label: `${group}/${d.name}` }))
+);
+
+describe('components and utilities', () => {
+  it('finds at least one of each', () => {
+    expect(modules.filter((m) => m.group === 'components').length).toBeGreaterThan(0);
+    expect(modules.filter((m) => m.group === 'utilities').length).toBeGreaterThan(0);
   });
 
-  it.each(components)('%s has index.ts and global.ts', (name) => {
-    expect(existsSync(join(src, 'components', name, 'index.ts'))).toBe(true);
-    expect(existsSync(join(src, 'components', name, 'global.ts'))).toBe(true);
+  it('has no name in both groups, because the bundles are named after them', () => {
+    const names = modules.map((m) => m.name);
+
+    expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
   });
 
-  it.each(components)('%s is exported from src/index.ts', (name) => {
+  it.each(modules)('$label has index.ts and global.ts', ({ group, name }) => {
+    expect(existsSync(join(src, group, name, 'index.ts'))).toBe(true);
+    expect(existsSync(join(src, group, name, 'global.ts'))).toBe(true);
+  });
+
+  it.each(modules)('$label is exported from src/index.ts', ({ group, name }) => {
     const barrel = readFileSync(join(src, 'index.ts'), 'utf8');
 
-    expect(barrel).toContain(`./components/${name}`);
+    expect(barrel).toContain(`./${group}/${name}'`);
   });
 
-  it.each(components)('%s global.ts goes through installGlobals', (name) => {
-    const entry = readFileSync(join(src, 'components', name, 'global.ts'), 'utf8');
+  it.each(modules)('$label global.ts goes through installGlobals', ({ group, name }) => {
+    const entry = readFileSync(join(src, group, name, 'global.ts'), 'utf8');
 
     expect(entry).toContain('installGlobals');
   });
+
+  // A utility has no markup, so it has no CSS: a module with a stylesheet is a component.
+  it.each(modules.filter((m) => m.group === 'utilities'))('$label has no stylesheet', ({ name }) => {
+    expect(
+      existsSync(join(src, 'utilities', name, `${name}.scss`)),
+      `src/utilities/${name} has a stylesheet: move it to src/components`
+    ).toBe(false);
+  });
 });
 
-// Every component needs a page on the docs site. This stands in for a per-component
+// Every component and utility needs a page on the docs site. This stands in for a per-module
 // README: the guide and demo live in the MDX page, the API is generated from TSDoc.
-const docsPages = join(import.meta.dirname, '..', '..', '..', 'apps', 'docs', 'src', 'content', 'docs', 'components');
+describe('docs pages', () => {
+  it.each(modules)('$label has a docs page in its own group', ({ group, name }) => {
+    const hasPage = ['.mdx', '.md'].some((ext) => existsSync(join(docs, group, name + ext)));
 
-describe('component docs', () => {
-  it.each(components)('%s has a docs page', (name) => {
-    const hasPage = ['.mdx', '.md'].some((ext) => existsSync(join(docsPages, name + ext)));
+    expect(hasPage, `missing apps/docs/src/content/docs/${group}/${name}.mdx`).toBe(true);
+  });
 
-    expect(hasPage, `missing apps/docs/src/content/docs/components/${name}.mdx`).toBe(true);
+  it.each(modules)('$label has no page in the other group', ({ group, name }) => {
+    const other = GROUPS.filter((g) => g !== group)[0];
+
+    expect(['.mdx', '.md'].some((ext) => existsSync(join(docs, other, name + ext)))).toBe(false);
   });
 });
 

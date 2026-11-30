@@ -51,7 +51,14 @@ export async function launch(chromePath, size) {
   const profile = mkdtempSync(join(tmpdir(), 'myjs-chrome-'));
   const chrome = spawn(
     chromePath,
-    ['--headless=new', '--disable-gpu', '--no-first-run', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'],
+    [
+      '--headless=new',
+      '--disable-gpu',
+      '--no-first-run',
+      `--remote-debugging-port=${port}`,
+      `--user-data-dir=${profile}`,
+      'about:blank'
+    ],
     { stdio: 'ignore' }
   );
 

@@ -38,7 +38,9 @@ export function myjsAssets() {
           throw new Error('packages/myjs/dist is missing. Run `npm run build:lib` from the repo root first.');
         }
 
-        logger.warn('packages/myjs/dist is not built yet; demos will 404 until it is (`npm run dev` at the repo root builds it).');
+        logger.warn(
+          'packages/myjs/dist is not built yet; demos will 404 until it is (`npm run dev` at the repo root builds it).'
+        );
       },
 
       'astro:server:setup': ({ server }) => {

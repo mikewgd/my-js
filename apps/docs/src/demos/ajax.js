@@ -1,7 +1,6 @@
 // Shows a response on the page, so the demo does not need the browser console.
 function show(id, value) {
-  document.getElementById(id).textContent =
-    typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+  document.getElementById(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
 }
 
 // JSONP: the response is a script that calls a global function by name, so this

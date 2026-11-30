@@ -14,18 +14,23 @@ This file is the working checklist. Run `npm run status` for a live count of wha
 **Done and verified** (`npm run check` and `npm run build` both pass from a clean checkout):
 
 - Monorepo, workspaces, toolchain: typecheck, lint, tests, ES5 build, output verification, smoke test.
-- Core helpers: all of `globals.js` is ported into modules (10 `ML.*` and 23 `ML.El.*` functions, plus
-  `Events`) and wired into the classic-script build (see [Core helpers](#core-helpers)).
+- Core helpers: all of `globals.js` is ported into modules (see [Core helpers](#core-helpers)). **2026-11-30:** the old
+  `ML.*` and `ML.El.*` names are gone from the script build, which now holds the classes and nothing else, and
+  each single-component bundle is about 2 to 3.5 kB (minified) smaller for it (Ajax 6.9 to 3.7, Modal 7.0 to 3.9).
 - **Modal ported end to end as the reference example**: TypeScript class, SCSS, unit tests, a smoke
   scenario against the built bundle, a docs page with a live demo, and a generated API page.
 - **Ajax**, **Breakpoints**, **Animate**, **Dropdown**, **Tooltip** and **Carousel** ported the same way. Ajax, Breakpoints
   and Animate have no SCSS (no styles). Quirks: see [Known quirks](#known-quirks-backlog). That is every component
   that had code on `master`: 7 of 7.
 - Docs site (Starlight + TypeDoc) building, with the built library served to the demos.
+- **Components and utilities** (2026-11-30): a component has markup or CSS (Modal, Dropdown, Tooltip, Carousel); a
+  utility is behavior only (Ajax, Animate, Breakpoints). Each has its own source folder, docs folder and sidebar
+  group; the core functions are the helpers (a guide page, and the API reference). See decision 12.
+- An **Enhancements** checklist (`- [ ]` not built, `- [x]` built) on every component and utility page, and on the Helpers page, holds the ideas
+  that are not built.
 
 **Not done:**
 
-- The two new components (input, radiocheck): need a spec, see [New components](#new-components).
 - Cutover (redirects, Netlify settings, branch cleanup).
 
 **Not verified:** nothing here has run in a real IE10. See [Testing in IE10](#testing-in-ie10).
@@ -35,14 +40,17 @@ This file is the working checklist. Run `npm run status` for a live count of wha
 ```
 package.json, netlify.toml, .nvmrc     workspaces root; Netlify builds `npm run build`
 packages/myjs/                         the library, @mikewgd/myjs (private for now)
-  src/core/{utils,dom}/                helpers from globals.js, one concern per file
-  src/components/<name>/               index.ts, <name>.ts, global.ts, <name>.scss
-  src/global/{install,compat}.ts       the `window.ML` shim for classic <script> builds
-  src/index.ts                         ESM entry: one line per component
+  src/core/{utils,dom}/                the helpers, one concern per file
+  src/components/<name>/               a component: index.ts, <name>.ts, global.ts, <name>.scss
+  src/utilities/<name>/                a utility: index.ts, <name>.ts, global.ts (no CSS)
+  src/global/install.ts                the `window.ML` object for classic <script> builds
+  src/index.ts                         ESM entry: one line per component or utility
   scripts/                             build.mjs, smoke.mjs, port-status.mjs
   test/                                vitest (jsdom), mirrors src/
 apps/docs/                             Starlight site
   src/content/docs/components/*.mdx    one page per component
+  src/content/docs/utilities/*.mdx     one page per utility
+  src/content/docs/guides/             Getting started, Helpers
   src/demos/<name>.{html,js}           demo source, both run AND shown on the page
   src/styles/demo.css                  all demo theming (the library ships structure only)
   integrations/myjs-assets.mjs         serves/copies packages/myjs/dist at /myjs/{js,css}
@@ -89,7 +97,8 @@ Run from the repo root.
     `CustomEvent` instead of replacing it. `src/core` must not assign to `window` at import time
     (a test enforces it).
  7. **Port 1:1 first.** Keep old function names and behavior while porting. Renaming and fixing come after,
-    recorded in [Known quirks](#known-quirks-backlog). The compat layer makes later renames safe.
+    recorded in [Known quirks](#known-quirks-backlog). (The port is finished: since 2026-11-30 the old names are
+    free to change, see decision 11.)
  8. **Old bundle file names are kept** (`ajax`, `animate`, `breakpoints`, `carousel`, `modal`, `tooltip`) so
     existing `<script src=".../modal.js">` tags keep working. **One exception, decided 2026-11-24:** the old
     `select` bundle is now `dropdown`, named after its class `ML.Dropdown`. So `select.js` URLs stop working;
@@ -98,10 +107,24 @@ Run from the repo root.
     front matter, so it goes away.
 10. **npm publish is a later step.** `@mikewgd/myjs` is `private` but already has `exports`, `types` and
     `files`, so publishing is a small change later. See [Later](#later).
+11. **The old library is overwritten, not kept alive (2026-11-30).** The `ML.*` and `ML.El.*` compatibility layer
+    (`src/global/compat.ts`) is removed. The module build is the primary API (`import { Modal }`); the script build
+    exposes the same classes under one global, `ML` (`new ML.Modal()`), and nothing else. The name `ML` stays for
+    now; it can be renamed any time before publishing. One consequence: the Dropdown used to call the handlers it
+    found in the `evt()` registry, which a script page could no longer reach, so it now fires a real `change`
+    event on the `<select>`.
+12. **Components, utilities and helpers (2026-11-30).** A *component* has markup or CSS, and lives in
+    `src/components/<name>/` with its page in `docs/components/`. A *utility* is behavior only, with no CSS, and lives
+    in `src/utilities/<name>/` with its page in `docs/utilities/`. A *helper* is a function in `src/core`, with no
+    page of its own: the generated API reference lists it, and the Helpers guide groups them. The build finds both
+    folders; `test/architecture.test.ts` checks a utility has no stylesheet and that every page is in its own group.
+    A name cannot be in both, because the bundles are named after them. A new non-UI class goes in
+    `src/utilities/`, the same way.
 
 ## Porting a component
 
-`src/components/modal/` is the reference. For component `<name>` (use the old bundle name from decision 8):
+`src/components/modal/` is the reference. For a component `<name>` (use the old bundle name from decision 8), or a
+utility (the same, in `src/utilities/`, with no `.scss`):
 
  1. **Read the legacy file** in `legacy/_source/js/raw/`. Note its public API, its events, and anything
     it does at load time.
@@ -116,11 +139,10 @@ Run from the repo root.
  5. **Port its CSS** from `legacy/_source/scss/scripts/_<name>.scss` to `<name>.scss` next to the code.
     Structure only: positioning, show/hide. The old `main/scripts/_<name>.scss` is demo skin and goes
     into `apps/docs/src/styles/demo.css`.
- 6. **Port any** `ML.El.*` **helper it needs** into `src/core` (see below), and add it to
-    `src/global/compat.ts`.
- 7. **Write tests** in `test/components/<name>.test.ts`. Pin legacy behavior first, including quirks,
-    with a comment. `test/architecture.test.ts` fails if `index.ts`, `global.ts`, the
-    `src/index.ts` export or the docs page (`apps/docs/src/content/docs/components/<name>.mdx`) is
+ 6. **Port any helper it needs** into `src/core` (see below), and export it from `src/core/index.ts`.
+ 7. **Write tests** in `test/components/<name>.test.ts` (`test/utilities/` for a utility). Pin legacy behavior
+    first, including quirks, with a comment. `test/architecture.test.ts` fails if `index.ts`, `global.ts`, the
+    `src/index.ts` export or the docs page (`apps/docs/src/content/docs/<group>/<name>.mdx`) is
     missing. The docs page is required as soon as the folder exists, so add a stub early and flesh it
     out in step 9.
  8. **Add a smoke scenario** for it in `scripts/smoke.mjs`. It runs against the built, minified
@@ -139,9 +161,13 @@ Things seen in the legacy code to plan for:
 
 ## Core helpers
 
-Ported helpers live in `src/core/` and are exported from `src/core/index.ts`. All of them are ported.
-`npm run status` checks the built bundle against `legacy/`, and `test/global/compat.test.ts` keeps the
-list of old names after `legacy/` is deleted.
+Ported helpers live in `src/core/` and are exported from `src/core/index.ts`. All of them are ported. They are in the
+module build only: the script build has no `ML.El` (decision 11). The table keeps the legacy names for reference.
+
+Added since (2026-11-30), because components repeated the same code: `ready` (three copies of the DOM-ready wait),
+`assertElement` (two element checks, with different messages), `toInt`, `toBool` and `clamp` (the same option parsing
+in four places), and `triggerEvent` (a plain event that bubbles, made with `createEvent` because IE10 has no
+`new Event()`).
 
 | Legacy | Suggested file | Notes |
 | --- | --- | --- |
@@ -172,7 +198,7 @@ list of old names after `legacy/` is deleted.
 2. `isBound` compared against `Function.name`, which IE does not support, and the legacy `removeEvt`
    never removed registry entries, so it could report removed listeners as bound. The port's `removeEvt`
    now keeps `Events` accurate, and `isBound` compares the **function itself**. A string name is still
-   accepted for old callers (`ML.El.isBound(document, 'keydown', 'name')`), but it needs `Function.name`
+   accepted for old callers (`isBound(document, 'keydown', 'name')`), but it needs `Function.name`
    and so never matches in IE10. It returns a boolean; the legacy one returned the registry entry or
    `false`, and its only caller (carousel) just tested truthiness.
 3. Legacy `getAttr(el, 'style')` returned the style object while everything else returned a string. The
@@ -183,21 +209,17 @@ list of old names after `legacy/` is deleted.
    `offset*` takes `HTMLElement`. Every type used by an exported signature is exported from
    `core/index.ts`, because TypeDoc warns otherwise.
 
-## New components
+## Dropped: radios, checkboxes and the placeholder polyfill
 
-`input` and `radiocheck` were empty files on `master`, and their old pages are CSS-only ("No JS needed").
-The IE6/7 versions exist only on the `ie67` branch (166 and 266 lines) and are not worth porting.
-
-You chose to build new TypeScript components for these, but **the spec is still open**: what should
-they do? Some starting points to react to: a custom checkbox/radio group with proper keyboard and ARIA
-behavior, a toggle switch, "select all" for a checkbox group, a clearable or masked text input.
-Native `placeholder` works in IE10, so a placeholder polyfill has no remaining purpose.
-
-Once decided, they follow the same recipe as any other component.
+Decided 2026-11-30: nothing is ported. `input.js` and `radiocheck.js` were empty on `master`, and the old pages
+(custom radio buttons and checkboxes, placeholder polyfill) were CSS only ("No JS needed"). The only JavaScript is on the
+`ie67` branch, and it is IE6/7 code: it replaced each input with a `<span>` and the `checkbox.gif` and `radio.gif`
+sprites, because those browsers had no `:checked` or `:focus`. IE10 has both, so CSS does the job, and IE10 has the
+native `placeholder`. The pages are left in `legacy/`, which is deleted at cutover.
 
 ## Docs migration
 
-Each old post in `legacy/_posts/` becomes `apps/docs/src/content/docs/components/<name>.mdx`.
+Each old post in `legacy/_posts/` becomes `apps/docs/src/content/docs/<group>/<name>.mdx`: `components/` for a component, `utilities/` for a utility.
 Use `components/modal.mdx` and `src/demos/modal.*` as the template.
 
 | Old front matter | New home |
@@ -392,25 +414,23 @@ Found while reading the legacy code or porting Modal. **Kept as-is on purpose** 
 - `ML.Dropdown` is a plain function in the script build, as before: calling it converts the `<select>`s that
   are not converted yet, and the old demo's button does exactly that. It wraps one shared instance. The class
   is what the module build exports. (Calling the class without `new` would have broken the documented usage.)
-- The marker class on a converted `<select>` is now `js-styled`; the original used `styled`. A `<select>` that
-  already has the class `styled` is still left alone, as before. CSS keyed on `select.styled` must change; the
-  library's own CSS is updated. **(changed)**
+- The marker class on a converted `<select>` is now `js-styled`; the original used `styled`. A `<select>` with the
+  class `styled` used to be left alone: since 2026-11-30 it is converted like any other. CSS keyed on
+  `select.styled` must change; the library's own CSS is updated. **(changed)**
 - Converts when the DOM is ready, not when the script runs. The docs site loads `ml.js` in `<head>`, where
   there are no `<select>`s yet. **(changed)**
 - An option value containing a double quote broke the markup (`data-value="a"b"`), because the `<li>`s were
   built from strings. They are now built with the DOM. The markup is otherwise identical, and a test pins it
   against the markup in the original docs. **(fixed)**
-- A `<select>` with a handler of any other type than `click`, `focus`, `blur` or `change` bound with `evt()`
-  (a `keydown`, say) made init throw, which also skipped binding every event of the page. Now ignored.
-  **(fixed)**
 - Clicking the link of an empty `<select>` threw. **(fixed)**
 - Added `destroy()`: it removes the custom selects and every listener, and gives the `<select>`s back. The
   `window` blur listener was also added again on every re-scan. **(added)**
-- Handlers bound to the `<select>` with `evt()` **before** it is converted are called for the custom select.
-  They are called with no arguments and no event, only the last of each type is called, handlers bound later
-  are not known, and a `focus` or `blur` handler runs twice when the `<select>` itself gets the event (once
-  for the browser event, once for the custom select). Kept; documented on the page. A real event dispatched on
-  the `<select>` would fix all of it, but changes who hears what.
+- Handlers bound to the `<select>` with `evt()` **before** it was converted used to be called by hand for the custom
+  select: with no arguments and no event, only the last of each type, never the ones bound later, and a `focus`
+  or `blur` handler ran twice. The Dropdown found them in the `Events` registry. Since 2026-11-30 (decision 11)
+  choosing a different option fires a **real `change` event on the `<select>`**, which bubbles, so any listener
+  hears it once, with the event, whenever it was bound. `click`, `focus` and `blur` are no longer passed on:
+  the browser's own `focus` and `blur` of the `<select>` still fire. **(changed)**
 - The `<li>` of the current option has its whole `className` replaced when the menu opens, so it loses
   `disabled`. Kept.
 - Clicking a disabled option does not close the menu. Kept.
@@ -453,6 +473,9 @@ Found while reading the legacy code or porting Modal. **Kept as-is on purpose** 
   `MLTooltip-<n>`, from a counter. **(fixed)**
 - The text of a `title` was put in as HTML, so a title with a tag in it made an element. It is text now.
   **(fixed)**
+- The options a tooltip was shown with were stored on its element, as `MLTooltip`. Since 2026-11-30 they are kept in
+  the class, and the `tooltip.opened` and `tooltip.closed` events carry them. A tooltip is closed with the options
+  it was opened with, also if its link's `data-tooltip` changed in between. **(changed)**
 - The documented `tooltips.show('unique-id1', {...})` threw, because `show` needs the link the tooltip is
   placed next to, not an id; and `show(link)` without options threw `Parameters must be objects.`. The docs
   now say the link, and the options are optional. **(changed)**
@@ -527,10 +550,12 @@ All of this was measured on the original in Chrome, with the original's own CSS,
 - With one slide the Next link stayed usable, and did nothing. Both are inactive. **(fixed)**
 - With `infinite`, `goTo()` fired no `carousel.slide` or `carousel.slide.end`, and right after a wrap it moved
   without a transition (the transition had been left at `none`). It is like any other slide now. **(fixed)**
-- `el.MLCarousel` was a copy with the options, the methods (but `init` was `true`) and `currentSlideIndex`. It is the
-  `Carousel` itself now, so the options are no longer on it (`el.MLCarousel.dots`). `event.detail.options` is the
-  settings and `currentSlideIndex` for every event: `carousel.init` had only the settings and the others had the
-  methods too. **(changed)**
+- `el.MLCarousel` was a copy with the options, the methods (but `init` was `true`) and `currentSlideIndex`, put on the
+  element so that a carousel started by `data-carousel` could be reached. Since 2026-11-30 nothing is put on the
+  element: `Carousel.get(element)` gives the carousel that is running on it, or `null`. (The two bundles of one
+  page, `ml.js` and `carousel.js`, would each have their own list; the property on the element was shared.)
+  `event.detail.options` is the settings and `currentSlideIndex` for every event: `carousel.init` had only the
+  settings and the others had the methods too. **(changed)**
 - `autoplaySpeed` of `''`, `0` or less was accepted (`isNum('')` is true), and `''` makes autoplay run with no wait. It
   needs at least 1 now. **(fixed)**
 - The callbacks run after the carousel is brought up to date (the move from the copy of a slide to the real one,
@@ -551,8 +576,8 @@ All of this was measured on the original in Chrome, with the original's own CSS,
   `overflow: hidden` wins), and the dots had colors. The slide list is `.carousel-viewer > ul` now, the viewer is
   `overflow: hidden`, and the two colors of the dots moved to the docs skin (structure only). The original demo's
   `.animals li` rule also matched the dots' `<li>`s: the docs skin styles `.carousel-slide`. **(changed)**
-- Your two `TODO`s are in the code: the markup (`<ul>` and `<li>`) and the hardcoded size of the dots. Both stay for
-  now (existing pages use that markup, and the page can set another size).
+- The markup (`<ul>` and `<li class="carousel-slide">`), and the dots' size of 8px, are kept. They are in the page's
+  Enhancements.
 
 **Core**
 
@@ -588,9 +613,8 @@ All of this was measured on the original in Chrome, with the original's own CSS,
 
 **Build size**
 
-- `src/global/compat.ts` references every ported core helper, so every classic-script bundle contains
-  the whole of core (the old build also put all of `globals.js` in every bundle). The ESM build is
-  tree-shaken. This is fine while core is small. Revisit before the custom-bundle tool.
+- Every classic-script bundle used to contain the whole of core, because `src/global/compat.ts` referenced every
+  helper. With the compat layer gone (decision 11) a bundle holds only what its component uses. **(fixed)**
 
 ## Cutover checklist
 
@@ -602,9 +626,10 @@ Do these when the branch is ready to replace `master`.
 
   | Old | New |
   | --- | --- |
-  | `/ajax` `/animate` `/breakpoints` `/carousel` `/modal` `/tooltip` | `/components/<name>/` |
+  | `/carousel` `/modal` `/tooltip` | `/components/<name>/` |
+  | `/ajax` `/animate` `/breakpoints` | `/utilities/<name>/` |
   | `/custom-select-menu` | `/components/dropdown/` |
-  | `/custom-radio-buttons-checkboxes`, `/placeholder-polyfill` | decide after [New components](#new-components) |
+  | `/custom-radio-buttons-checkboxes`, `/placeholder-polyfill` | `/` (dropped), or let them 404 |
   | `/docs/ML.<X>.html` (`Breakpoints`, `Dropdown`, `Ajax`, `Modal`, `Animate`, `Tooltip`, `Carousel`) | `/api/classes/<x>/` |
   | `/docs/`, `/docs/index.html` | `/api/readme/` |
 
@@ -675,9 +700,9 @@ Do these when the branch is ready to replace `master`.
 
 ## Open questions
 
-1. What should `input` and `radiocheck` do? ([New components](#new-components))
-2. Package scope and name: `@mikewgd/myjs` is a placeholder.
-3. License: the old repo had none.
-4. What to do with the `custom-radio-buttons-checkboxes` and `placeholder-polyfill` docs pages (depends on 1).
-5. Is a real IE10 test setup worth it, and which one? ([Testing in IE10](#testing-in-ie10)) Related: when to
+1. Package scope and name: `@mikewgd/myjs` is a placeholder.
+2. License: the old repo had none.
+3. The script-tag global, `ML`: keep the name, rename it (for example to `MyJS`) before publishing, or drop the script
+   builds and ship modules only. See decision 11.
+4. Is a real IE10 test setup worth it, and which one? ([Testing in IE10](#testing-in-ie10)) Related: when to
    drop IE10 altogether (see "Drop IE10" under [Later](#later)).

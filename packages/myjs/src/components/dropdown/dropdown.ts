@@ -1,6 +1,5 @@
 import {
   $qAll,
-  Events,
   addClass,
   clean,
   clicked,
@@ -10,16 +9,12 @@ import {
   getAttr,
   hasClass,
   nodeArr,
+  ready,
   removeClass,
   removeEvt,
-  toggleClass
+  toggleClass,
+  triggerEvent
 } from '../../core';
-
-/** The events of the `<select>` that are passed on to the custom select. */
-type BridgedType = 'click' | 'focus' | 'blur' | 'change';
-
-/** A handler found in `Events`. It is called with no arguments, as the original did. */
-type BridgedHandler = () => void;
 
 /** A `<select>` and the custom select that stands in for it. */
 interface DropdownItem {
@@ -34,22 +29,15 @@ interface OptionState {
   text: string;
 }
 
-// NOTE (GLOBAL): Are we not doing comments for private functions? I dont
-// see comments for each function
-
-function isBridged(type: string): type is BridgedType {
-  return type === 'click' || type === 'focus' || type === 'blur' || type === 'change';
-}
-
 /**
  * Converts select menus into menus made of `div`s, so that they can be styled.
  *
  * - Every `<select>` on the page is converted, except those with the class `system`.
  * - The `<select>` stays in the page, hidden off screen and marked with the class `js-styled`, so
  *   forms still submit it. The custom select is added right after it.
- * - Events bound to the `<select>` with `ML.El.evt` / {@link evt} **before** it is converted are called
- *   for the custom select too: `focus`, `blur`, `change` and `click`. They are called with no
- *   arguments, and only the last one for each type is called.
+ * - When a different option is chosen, a real `change` event is fired on the `<select>`. It bubbles, so
+ *   `select.addEventListener('change', ...)` and a listener on the form both hear it. The `focus` and `blur` of
+ *   the `<select>` are the browser's own: they fire when it is reached with the keyboard.
  * - `optgroup` and multiple selection are not supported.
  * - Not accessible: there is no keyboard support.
  * - The script build converts the page for you when it loads, and `ML.Dropdown()` converts the
@@ -81,19 +69,10 @@ function isBridged(type: string): type is BridgedType {
  * </div>
  * ```
  */
-
-// TODO: Any enhancements you suggest?
-
 export class Dropdown {
   private items: DropdownItem[] = [];
-  private bridged: Record<BridgedType, Array<[HTMLSelectElement, BridgedHandler]>> = {
-    click: [],
-    focus: [],
-    blur: [],
-    change: []
-  };
   private globalsBound = false;
-  private waiting = false;
+  private cancelWait: (() => void) | null = null;
 
   /**
    * Converts the `<select>`s that are not converted yet. Call it again after adding `<select>`s
@@ -102,16 +81,22 @@ export class Dropdown {
    * If the page is still loading, it waits until the DOM is ready.
    */
   init(): void {
-    if (document.readyState === 'loading') {
-      if (!this.waiting) {
-        this.waiting = true;
-        evt(document, 'DOMContentLoaded', this.handleReady);
-      }
-
+    // Already waiting for the DOM.
+    if (this.cancelWait !== null) {
       return;
     }
 
-    this.scan();
+    let done = false;
+    const cancel = ready(() => {
+      done = true;
+      this.cancelWait = null;
+      this.scan();
+    });
+
+    // `ready()` has run the function already if the DOM was ready.
+    if (!done) {
+      this.cancelWait = cancel;
+    }
   }
 
   /**
@@ -119,8 +104,10 @@ export class Dropdown {
    * can be converted again with {@link Dropdown.init}.
    */
   destroy(): void {
-    removeEvt(document, 'DOMContentLoaded', this.handleReady);
-    this.waiting = false;
+    if (this.cancelWait !== null) {
+      this.cancelWait();
+      this.cancelWait = null;
+    }
 
     if (this.globalsBound) {
       removeEvt(document, 'click', this.handleDocumentClick);
@@ -146,25 +133,22 @@ export class Dropdown {
     });
 
     this.items = [];
-    this.bridged = { click: [], focus: [], blur: [], change: [] };
   }
 
   /** Converts the `<select>`s that are not converted yet. */
   private scan(): void {
-    // TODO: We can remove 'styled' I like using 'js-styled' instead.
-    // `styled` is what the original marked converted selects with, and is still left alone.
-    const selects = $qAll<HTMLSelectElement>('select:not(.system):not(.styled):not(.js-styled)');
+    const selects = $qAll<HTMLSelectElement>('select:not(.system):not(.js-styled)');
     const created: DropdownItem[] = [];
 
     selects.forEach((select) => {
       created.push(this.createCustom(select));
-      this.pushEvents(select);
     });
 
     this.items = this.items.concat(created);
     this.bindEvents(created);
   }
 
+  /** Makes the custom select that stands in for a `<select>`, and hides the `<select>`. */
   private createCustom(select: HTMLSelectElement): DropdownItem {
     const div = create('div', { class: 'dropdown' });
     const link = create('a', { href: '#', class: 'dropdown-link', tabindex: -1 });
@@ -197,9 +181,9 @@ export class Dropdown {
 
   /** Creates the `<li>` of each option. They are built with the DOM, so any value is safe in the markup. */
   private createLis(
-    div: HTMLDivElement, 
-    link: HTMLAnchorElement, 
-    ul: HTMLUListElement, 
+    div: HTMLDivElement,
+    link: HTMLAnchorElement,
+    ul: HTMLUListElement,
     options: HTMLOptionElement[]
   ): void {
     options.forEach((option, index) => {
@@ -220,34 +204,7 @@ export class Dropdown {
     });
   }
 
-  /** Remembers the handlers bound to the `<select>`, to call them later for the custom select. */
-  private pushEvents(select: HTMLSelectElement): void {
-    for (let i = 0, len = Events.length; i < len; i++) {
-      const bound = Events[i];
-
-      // Only handlers of the events that are passed on. The original threw for any other type.
-      if (bound[0] === select && isBridged(bound[1])) {
-        this.bridged[bound[1]].push([select, bound[2] as unknown as BridgedHandler]);
-      }
-    }
-  }
-
-  /** Calls the handler that was bound to the `<select>` for this event, if any. */
-  private attachOldEvt(select: HTMLSelectElement, type: BridgedType): void {
-    const handlers = this.bridged[type];
-    let found: BridgedHandler | null = null;
-
-    for (let i = 0, len = handlers.length; i < len; i++) {
-      if (handlers[i][0] === select) {
-        found = handlers[i][1];
-      }
-    }
-
-    if (found) {
-      found.call(undefined);
-    }
-  }
-
+  /** The converted `<select>` and custom select that `node` is one of, if it is one. */
   private itemOf(node: Node | null): DropdownItem | undefined {
     for (let i = 0, len = this.items.length; i < len; i++) {
       if (this.items[i].select === node || this.items[i].custom === node) {
@@ -258,6 +215,7 @@ export class Dropdown {
     return undefined;
   }
 
+  /** Closes every custom select, except one. */
   private closeAll(except?: HTMLElement): void {
     this.items.forEach((item) => {
       if (item.custom !== except) {
@@ -266,6 +224,7 @@ export class Dropdown {
     });
   }
 
+  /** Listens to the options and to the `<select>` of the custom selects that were just made, and to the page. */
   private bindEvents(created: DropdownItem[]): void {
     created.forEach((item) => {
       nodeArr(item.custom.querySelectorAll('li:not(.disabled) a')).forEach((link) => {
@@ -303,7 +262,6 @@ export class Dropdown {
     if (parent && hasClass(parent, 'dropdown')) {
       if (target.className === 'dropdown-link') {
         const div = parent;
-        const item = this.itemOf(div);
         const link = div.querySelector('.dropdown-link') as HTMLElement;
         const menu = div.querySelector('.dropdown-menu') as HTMLElement;
 
@@ -313,8 +271,7 @@ export class Dropdown {
         this.closeAll(div);
 
         toggleClass(div, 'active');
-        // The room below the link, in the window. (The original used `div.offsetTop`, a position on the page,
-        // so the menu was only the right height when the page was scrolled to the top.)
+        // The room below the link, in the window (not `offsetTop`, a position on the page).
         menu.style.maxHeight = window.innerHeight - div.getBoundingClientRect().top - link.offsetHeight - 20 + 'px';
 
         // Adds selected to the currently selected item. A select with no options has none.
@@ -323,10 +280,6 @@ export class Dropdown {
 
         if (current) {
           current.className = 'selected';
-        }
-
-        if (item) {
-          this.attachOldEvt(item.select, 'click');
         }
       }
     } else {
@@ -337,12 +290,7 @@ export class Dropdown {
   // Handlers are arrow-function properties so each one is a single stable
   // function reference. removeEvt() needs the exact function passed to evt().
 
-  private handleReady = (): void => {
-    removeEvt(document, 'DOMContentLoaded', this.handleReady);
-    this.waiting = false;
-    this.scan();
-  };
-
+  /** An option was clicked: chooses it, and fires `change` on the `<select>` if it is not the one already chosen. */
   private handleOptionClick = (e: Event): void => {
     const link = clicked(e);
     const li = link.parentNode as HTMLElement;
@@ -356,12 +304,13 @@ export class Dropdown {
 
     if (item && state.value !== getAttr(custom, 'data-value')) {
       this.selectOption(item, state);
-      this.attachOldEvt(item.select, 'change');
+      triggerEvent(item.select, 'change');
     }
 
     e.preventDefault();
   };
 
+  /** The mouse is over an option: takes the `selected` mark off the others. */
   private handleOptionMouseOver = (e: Event): void => {
     const ul = (clicked(e).parentNode as Node).parentNode as HTMLUListElement;
 
@@ -386,20 +335,22 @@ export class Dropdown {
     this.toggleMenu(target, parent);
   };
 
+  /** The window lost the focus: closes the menus. */
   private handleWindowBlur = (): void => {
     this.closeAll();
   };
 
+  /** The `<select>` got the focus, with the keyboard: marks its custom select. */
   private handleSelectFocus = (e: Event): void => {
     const select = clicked(e) as HTMLSelectElement;
     const item = this.itemOf(select);
 
     if (item) {
       addClass(item.custom, 'focus');
-      this.attachOldEvt(select, 'focus');
     }
   };
 
+  /** The `<select>` lost the focus: closes its custom select and takes the marks off. */
   private handleSelectBlur = (e: Event): void => {
     const select = clicked(e) as HTMLSelectElement;
     const item = this.itemOf(select);
@@ -407,10 +358,10 @@ export class Dropdown {
     if (item) {
       removeClass(item.custom, 'active');
       removeClass(item.custom, 'focus');
-      this.attachOldEvt(select, 'blur');
     }
   };
 
+  /** The `<select>` changed, with the keyboard: its custom select follows. */
   private handleSelectChange = (e: Event): void => {
     const select = clicked(e) as HTMLSelectElement;
     const item = this.itemOf(select);

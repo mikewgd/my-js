@@ -11,7 +11,7 @@ export function $q<T extends Element = HTMLElement>(selector: string): T {
   const el = document.querySelector<T>(selector);
 
   if (el === null) {
-    throw new Error('Element can\'t be found.');
+    throw new Error("Element can't be found.");
   }
 
   return el;
@@ -20,9 +20,7 @@ export function $q<T extends Element = HTMLElement>(selector: string): T {
 /**
  * Returns every element matching a selector, as an array.
  *
- * Never throws; returns `[]` when nothing matches. (The original `ML.El.$qAll`
- * documented that it throws, but its check could never fail. This keeps the
- * behavior and fixes the docs.)
+ * Never throws; returns `[]` when nothing matches.
  *
  * @param selectors - CSS selector(s).
  */

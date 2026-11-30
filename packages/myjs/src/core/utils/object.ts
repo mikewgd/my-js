@@ -17,7 +17,6 @@
  * // { width: 400, align: 'center' }
  * ```
  */
-// NOTE: Is this even needed? Is extends widely supported?
 export function extend<D extends object, O extends object>(defaults: D, options: O): D & O {
   const extended: Record<string, unknown> = {};
 

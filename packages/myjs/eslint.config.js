@@ -1,6 +1,7 @@
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 import compat from 'eslint-plugin-compat';
+import jsdoc from 'eslint-plugin-jsdoc';
 
 // How IE10 safety is enforced, and where each layer stops. Every gap listed here was checked
 // with probe snippets, so do not assume a layer catches something it is not listed as catching.
@@ -26,6 +27,9 @@ import compat from 'eslint-plugin-compat';
 // rest patterns and for...of. Use nodeArr(x) or a.concat(b) instead.
 //
 // None of these run code in IE10. See "Testing in IE10" in MIGRATION.md.
+//
+// The conventions of the code are enforced here too, where a rule can say them (see the last block). The ones a
+// rule cannot judge are in CLAUDE.md.
 
 // ES2015+ statics, by name. eslint-plugin-compat knows most of these but skips them inside `if (...)`.
 const ES2015_STATICS = {
@@ -118,8 +122,7 @@ export default defineConfig([
         'error',
         {
           selector: 'PrivateIdentifier',
-          message:
-            '#private fields compile to WeakMap, which IE10 does not have. Use the TypeScript `private` keyword.'
+          message: '#private fields compile to WeakMap, which IE10 does not have. Use the TypeScript `private` keyword.'
         },
         {
           selector: 'CallExpression[callee.property.name="toggle"][arguments.length>1]',
@@ -154,6 +157,35 @@ export default defineConfig([
         { property: 'prepend', message: 'ParentNode.prepend() does not exist in IE10. Use insertBefore().' },
         { property: 'replaceWith', message: 'ChildNode.replaceWith() does not exist in IE10. Use replaceChild().' },
         ...es2015Properties
+      ]
+    }
+  },
+
+  {
+    // Conventions of the source. A rule here is the documentation of the convention: the comment says what it protects.
+    files: ['src/**/*.ts'],
+    plugins: { jsdoc },
+    rules: {
+      // The options a class is given are called `settings` (a constructor) or `options` (one call). `params` is
+      // what the old code called them, and the two mixed.
+      'id-denylist': ['error', 'params'],
+
+      // A class reads from the top: its fields, the constructor, the public methods, then the private ones. (An
+      // arrow-function property, such as an event handler, counts as a method.)
+      '@typescript-eslint/member-ordering': 'error',
+
+      // Every function and method has a comment that says what it is for, private or not: a public one is the
+      // API reference, a private one is for whoever reads the code. A line is enough. The constructor is
+      // documented by its class.
+      'jsdoc/require-jsdoc': [
+        'error',
+        {
+          publicOnly: false,
+          checkConstructors: false,
+          checkGetters: true,
+          require: { FunctionDeclaration: true, MethodDefinition: true, ClassDeclaration: true },
+          contexts: ['PropertyDefinition[value.type="ArrowFunctionExpression"]']
+        }
       ]
     }
   }

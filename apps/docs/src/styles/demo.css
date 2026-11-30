@@ -72,7 +72,7 @@
 /* Ajax: one bordered box per request, with the response shown under it. */
 .demo-stage .ajax-example {
   max-width: 500px;
-  margin-bottom: 1rem;
+  margin: 1rem 0;
   border: 1px solid var(--sl-color-gray-5);
   border-radius: 0.25rem;
   overflow: hidden;
@@ -152,11 +152,11 @@
 }
 
 .demo-stage .dropdown-row span {
-  margin-left: .5rem;
+  margin-left: 0.5rem;
 }
 
 .demo-stage .dropdown-row button {
-  margin-right: .5rem;
+  margin-right: 0.5rem;
   font-size: 12px;
 }
 
@@ -309,6 +309,11 @@
   max-width: 300px;
 }
 
+.demo-stage .carousel-status p {
+  line-height: 20px;
+  margin-top: 14px;
+}
+
 .demo-stage .carousel-buttons button {
   margin: 0 0.25rem 0.25rem 0;
   font-size: 12px;
@@ -373,4 +378,29 @@
 
 .demo-stage .animals .carousel-dots .active a {
   background: var(--sl-color-text);
+}
+
+/* Starlight's mobile table of contents is a <div class="dropdown">. The Dropdown page loads the library's
+   dropdown.css, whose `.dropdown` is `inline-block` and `relative`: that made the table of contents 94px wide
+   instead of the full width. Starlight's own rule sets neither, so this puts them back. */
+mobile-starlight-toc .dropdown {
+  display: block;
+  position: static;
+}
+
+/* The Enhancements checklists: the checkbox is the marker, so no bullet. An item that is ticked is built, so it is
+   dimmed and struck through. */
+.sl-markdown-content .contains-task-list {
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.sl-markdown-content .task-list-item input {
+  margin-inline-end: 0.5rem;
+}
+
+/* A ticked item is built. */
+.sl-markdown-content .task-list-item:has(> input:checked) {
+  color: var(--sl-color-gray-3);
+  text-decoration: line-through;
 }

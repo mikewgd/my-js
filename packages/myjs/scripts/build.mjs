@@ -3,16 +3,17 @@
 //   dist/types/    .d.ts files (tsc, declarations only)
 //   dist/esm/      ES modules, ES5 syntax, one file per source module (for bundlers)
 //   dist/global/   classic <script> bundles that define window.ML:
-//                    <component>.js / .min.js   one component (+ the core it uses)
-//                    ml.js / ml.min.js          every component
-//   dist/css/      <component>.css / .min.css and myjs.css / myjs.min.css
+//                    <name>.js / .min.js        one component or utility (+ the core it uses)
+//                    ml.js / ml.min.js          all of them
+//   dist/css/      <name>.css / .min.css and myjs.css / myjs.min.css
 //   dist/manifest.json   what was built, sizes, and which core modules each
-//                        component pulls in (input for a future custom-bundle tool)
+//                        one pulls in (input for a future custom-bundle tool)
 //
 // Usage: node scripts/build.mjs [--watch]
 //
-// Adding a component needs no change here: every folder in src/components/ that
-// has an index.ts + global.ts is picked up, plus <name>.scss if present.
+// A component has markup or CSS, a utility is behavior only (docs/ explains the difference). Adding either
+// needs no change here: every folder in src/components/ and src/utilities/ that has an index.ts + global.ts
+// is picked up, plus <name>.scss if present.
 
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -35,7 +36,7 @@ process.chdir(root);
 const require = createRequire(import.meta.url);
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const srcDir = join(root, 'src');
-const componentsDir = join(srcDir, 'components');
+const groupDirs = { components: join(srcDir, 'components'), utilities: join(srcDir, 'utilities') };
 const dist = join(root, 'dist');
 
 const toPosix = (p) => p.split(sep).join('/');
@@ -44,21 +45,35 @@ const banner = (label) => `/*! ${pkg.name} ${pkg.version} | ${label} */`;
 
 // ---------------------------------------------------------------- discovery
 
-function discoverComponents() {
-  const names = readdirSync(componentsDir, { withFileTypes: true })
-    .filter((d) => d.isDirectory())
-    .map((d) => d.name)
-    .sort();
+/** Every folder in src/components and src/utilities, as `{ group, name, dir }`, sorted by name. */
+function discoverModules() {
+  const modules = [];
 
-  for (const name of names) {
-    for (const required of ['index.ts', 'global.ts']) {
-      if (!existsSync(join(componentsDir, name, required))) {
-        throw new Error(`src/components/${name}/${required} is missing`);
+  for (const [group, groupDir] of Object.entries(groupDirs)) {
+    if (!existsSync(groupDir)) {
+      continue;
+    }
+
+    for (const d of readdirSync(groupDir, { withFileTypes: true })) {
+      if (!d.isDirectory()) {
+        continue;
       }
+
+      for (const required of ['index.ts', 'global.ts']) {
+        if (!existsSync(join(groupDir, d.name, required))) {
+          throw new Error(`src/${group}/${d.name}/${required} is missing`);
+        }
+      }
+
+      if (modules.some((m) => m.name === d.name)) {
+        throw new Error(`"${d.name}" is in both src/components and src/utilities`);
+      }
+
+      modules.push({ group, name: d.name, dir: join(groupDir, d.name) });
     }
   }
 
-  return names;
+  return modules.sort((a, b) => (a.name < b.name ? -1 : 1));
 }
 
 // ------------------------------------------------------------ rollup helpers
@@ -121,16 +136,12 @@ function buildTypes() {
   }
 }
 
-async function buildEsm(components) {
+async function buildEsm(modules) {
   // Every barrel is an explicit entry. Otherwise Rollup drops pure re-export
   // modules and e.g. esm/components/modal/index.js would not exist, even though
   // package.json "exports" and the manifest point at it.
   const bundle = await rollup({
-    input: [
-      join(srcDir, 'index.ts'),
-      join(srcDir, 'core', 'index.ts'),
-      ...components.map((name) => join(componentsDir, name, 'index.ts'))
-    ],
+    input: [join(srcDir, 'index.ts'), join(srcDir, 'core', 'index.ts'), ...modules.map((m) => join(m.dir, 'index.ts'))],
     plugins: [resolvePlugin(), babelPlugin()],
     onwarn
   });
@@ -207,7 +218,7 @@ const coreModulesOf = (chunk) =>
 
 async function build({ clean }) {
   const started = Date.now();
-  const components = discoverComponents();
+  const modules = discoverModules();
 
   if (clean) {
     rmSync(dist, { recursive: true, force: true });
@@ -216,55 +227,56 @@ async function build({ clean }) {
   mkdirSync(join(dist, 'css'), { recursive: true });
 
   buildTypes();
-  await buildEsm(components);
+  await buildEsm(modules);
 
   const manifest = {
     name: pkg.name,
     version: pkg.version,
     browsers: pkg.browserslist,
     components: {},
+    utilities: {},
     all: {}
   };
 
-  // One global bundle per component, plus one with everything.
-  for (const name of components) {
-    const entry = join(componentsDir, name, 'global.ts');
-    const chunk = await buildGlobal(name, `import ${JSON.stringify(entry)};`, name);
+  // One global bundle per component or utility, plus one with everything.
+  for (const { group, name, dir } of modules) {
+    const chunk = await buildGlobal(name, `import ${JSON.stringify(join(dir, 'global.ts'))};`, name);
 
-    manifest.components[name] = {
-      esm: `esm/components/${name}/index.js`,
-      types: `types/components/${name}/index.d.ts`,
+    manifest[group][name] = {
+      esm: `esm/${group}/${name}/index.js`,
+      types: `types/${group}/${name}/index.d.ts`,
       global: sizes(join(dist, 'global', `${name}.js`), join(dist, 'global', `${name}.min.js`)),
       css: null,
       coreModules: coreModulesOf(chunk)
     };
   }
 
-  // The explicit call keeps the bundle non-empty (and ML defined) even with no components.
+  // The explicit call keeps the bundle non-empty (and ML defined) even with nothing in it.
   const allEntry = [
     `import { installGlobals } from ${JSON.stringify(join(srcDir, 'global', 'install.ts'))};`,
     'installGlobals({});',
-    ...components.map((name) => `import ${JSON.stringify(join(componentsDir, name, 'global.ts'))};`)
+    ...modules.map((m) => `import ${JSON.stringify(join(m.dir, 'global.ts'))};`)
   ].join('\n');
-  await buildGlobal('ml', allEntry, 'all components');
+  await buildGlobal('ml', allEntry, 'everything');
   manifest.all.global = sizes(join(dist, 'global', 'ml.js'), join(dist, 'global', 'ml.min.js'));
 
-  // CSS: <component>/<component>.scss, optional.
-  const withCss = components.filter((name) => existsSync(join(componentsDir, name, `${name}.scss`)));
+  // CSS: <name>/<name>.scss, optional.
+  const withCss = modules.filter((m) => existsSync(join(m.dir, `${m.name}.scss`)));
+  const loadPaths = Object.values(groupDirs);
 
-  for (const name of withCss) {
-    const result = sass.compile(join(componentsDir, name, `${name}.scss`), {
+  for (const { group, name, dir } of withCss) {
+    const result = sass.compile(join(dir, `${name}.scss`), {
       style: 'expanded',
-      loadPaths: [componentsDir],
+      loadPaths: loadPaths,
       quietDeps: true
     });
-    manifest.components[name].css = await compileCss(name, result);
+    manifest[group][name].css = await compileCss(name, result);
   }
 
   if (withCss.length > 0) {
-    const all = sass.compileString(withCss.map((name) => `@use ${JSON.stringify(`${name}/${name}`)};`).join('\n'), {
+    const all = sass.compileString(withCss.map((m) => `@use ${JSON.stringify(`${m.name}/${m.name}`)};`).join('\n'), {
       style: 'expanded',
-      loadPaths: [componentsDir]
+      loadPaths: loadPaths
     });
     manifest.all.css = await compileCss('myjs', all);
   } else {
@@ -275,14 +287,14 @@ async function build({ clean }) {
 
   // ------------------------------------------------------------- summary
   const kb = (n) => (n / 1024).toFixed(1).padStart(6) + ' kB';
-  console.log(`\nBuilt ${components.length} component(s) in ${((Date.now() - started) / 1000).toFixed(1)}s\n`);
+  console.log(
+    `\nBuilt ${modules.length} component(s) and utility(ies) in ${((Date.now() - started) / 1000).toFixed(1)}s\n`
+  );
   console.log('  bundle         js (min)    js (gzip)   css (min)');
   const row = (label, g, c) =>
-    console.log(
-      `  ${label.padEnd(12)} ${kb(g.minBytes)}  ${kb(g.gzipBytes)}  ${c ? kb(c.minBytes) : '       -'}`
-    );
-  for (const name of components) {
-    row(name, manifest.components[name].global, manifest.components[name].css);
+    console.log(`  ${label.padEnd(12)} ${kb(g.minBytes)}  ${kb(g.gzipBytes)}  ${c ? kb(c.minBytes) : '       -'}`);
+  for (const { group, name } of modules) {
+    row(name, manifest[group][name].global, manifest[group][name].css);
   }
   row('ml (all)', manifest.all.global, manifest.all.css);
   console.log('');

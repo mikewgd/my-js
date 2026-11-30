@@ -55,9 +55,17 @@ export default defineConfig({
       ],
 
       sidebar: [
-        { label: 'Guides', items: [{ label: 'Getting started', slug: 'guides/getting-started' }] },
-        // One page per component: add src/content/docs/components/<name>.mdx.
+        {
+          label: 'Guides',
+          items: [
+            { label: 'Getting started', slug: 'guides/getting-started' },
+            { label: 'Helpers', slug: 'guides/helpers' }
+          ]
+        },
+        // One page per component: add src/content/docs/components/<name>.mdx. A component has markup or CSS.
         { label: 'Components', items: [{ autogenerate: { directory: 'components' } }] },
+        // One page per utility: add src/content/docs/utilities/<name>.mdx. A utility is behavior only.
+        { label: 'Utilities', items: [{ autogenerate: { directory: 'utilities' } }] },
         typeDocSidebarGroup
       ]
     })

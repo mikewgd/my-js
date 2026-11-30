@@ -1,9 +1,12 @@
-// ESM entry. Add one line per component as it is ported.
+// ESM entry. Add one line per component or utility as it is ported. A component has markup or CSS; a utility is
+// behavior only (see CLAUDE.md).
 export * from './core';
-export * from './components/ajax';
+
 export * from './components/modal';
-export * from './components/breakpoints';
-export * from './components/animate';
 export * from './components/dropdown';
 export * from './components/tooltip';
 export * from './components/carousel';
+
+export * from './utilities/ajax';
+export * from './utilities/animate';
+export * from './utilities/breakpoints';

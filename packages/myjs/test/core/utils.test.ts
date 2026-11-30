@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { bool, extend, isBool, isNum, isString, isUndef, nodeArr, parObj, urlParams } from '../../src/core';
+import {
+  bool,
+  clamp,
+  extend,
+  isBool,
+  isNum,
+  isString,
+  isUndef,
+  nodeArr,
+  parObj,
+  toBool,
+  toInt,
+  urlParams
+} from '../../src/core';
 
 describe('isUndef', () => {
   it('treats null, undefined and false as undefined', () => {
@@ -206,5 +219,47 @@ describe('urlParams', () => {
 
   it('keeps 0 and empty strings', () => {
     expect(urlParams({ a: 0, b: '' })).toBe('a=0&b=');
+  });
+});
+
+describe('toInt', () => {
+  it('reads a whole number from a number or a string', () => {
+    expect(toInt(300, 150)).toBe(300);
+    expect(toInt('300', 150)).toBe(300);
+    expect(toInt('300px', 150)).toBe(300);
+    expect(toInt(12.9, 0)).toBe(12);
+    expect(toInt(-5, 0)).toBe(-5);
+  });
+
+  it('gives the fallback for anything that is not a number', () => {
+    ['', 'wide', null, undefined, NaN, {}, [], true].forEach((value) => {
+      expect(toInt(value, 150)).toBe(150);
+    });
+  });
+});
+
+describe('toBool', () => {
+  it('reads a boolean, and the strings "true" and "false"', () => {
+    expect(toBool(true, false)).toBe(true);
+    expect(toBool(false, true)).toBe(false);
+    expect(toBool('true', false)).toBe(true);
+    expect(toBool('false', true)).toBe(false);
+  });
+
+  it('gives the fallback for anything else', () => {
+    ['maybe', '', 0, 1, null, undefined, {}].forEach((value) => {
+      expect(toBool(value, true)).toBe(true);
+      expect(toBool(value, false)).toBe(false);
+    });
+  });
+});
+
+describe('clamp', () => {
+  it('keeps a number between the minimum and the maximum', () => {
+    expect(clamp(12, 0, 5)).toBe(5);
+    expect(clamp(-3, 0, 5)).toBe(0);
+    expect(clamp(3, 0, 5)).toBe(3);
+    expect(clamp(0, 0, 5)).toBe(0);
+    expect(clamp(5, 0, 5)).toBe(5);
   });
 });
