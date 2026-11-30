@@ -1,0 +1,40 @@
+<div class="carousel-container">
+  <div class="carousel animals" id="demo-carousel">
+    <ul>
+      <li class="carousel-slide"><span>0</span><img alt="A giraffe" src="/img/carousel/giraffe.jpg"></li>
+      <li class="carousel-slide"><span>1</span><img alt="An eagle" src="/img/carousel/eagle.jpg"></li>
+      <li class="carousel-slide"><span>2</span><img alt="An elephant" src="/img/carousel/elephant.jpg"></li>
+      <li class="carousel-slide"><span>3</span><img alt="A lion" src="/img/carousel/lion.jpg"></li>
+      <li class="carousel-slide"><span>4</span><img alt="A tiger" src="/img/carousel/tiger.jpg"></li>
+      <li class="carousel-slide"><span>5</span><img alt="A wolf" src="/img/carousel/wolf.jpg"></li>
+    </ul>
+  </div>
+
+  <div class="carousel-status">
+    <div class="carousel-buttons">
+      <button id="carousel-prev">Prev</button>
+      <button id="carousel-next">Next</button>
+      <button id="carousel-autoplay-start">Autoplay START</button>
+      <button id="carousel-autoplay-stop">Autoplay STOP</button>
+    </div>
+    <p>This carousel is started with JavaScript. It has dots and arrow keys, and it is infinite.</p>
+    <p>A function is called after every slide, and shows the current index: <span id="carousel-index">0</span></p>
+  </div>
+</div>
+
+<div class="carousel-container">
+  <div class="carousel animals" data-carousel="autoplay:true:dots:true">
+    <ul>
+      <li class="carousel-slide"><img alt="A giraffe" src="/img/carousel/giraffe.jpg"></li>
+      <li class="carousel-slide"><img alt="An eagle" src="/img/carousel/eagle.jpg"></li>
+      <li class="carousel-slide"><img alt="An elephant" src="/img/carousel/elephant.jpg"></li>
+      <li class="carousel-slide"><img alt="A lion" src="/img/carousel/lion.jpg"></li>
+      <li class="carousel-slide"><img alt="A tiger" src="/img/carousel/tiger.jpg"></li>
+      <li class="carousel-slide"><img alt="A wolf" src="/img/carousel/wolf.jpg"></li>
+    </ul>
+  </div>
+
+  <div class="carousel-status">
+    <p>This carousel is started by its <code>data-carousel</code> attribute. It has dots, and autoplay.</p>
+  </div>
+</div>

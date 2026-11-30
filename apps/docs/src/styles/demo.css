@@ -286,3 +286,91 @@
   left: -4px;
   margin-top: -3px;
 }
+
+/* Carousel: the sizes and the colors. The library's CSS only lines the slides up in a row and hides the ones that
+   are not showing. A slide is as wide as the carousel, with a margin-right for the gap: the carousel moves the list
+   by that much. The slides are styled by .carousel-slide, not by `li`, which would also be the dots. */
+.demo-stage .carousel-container {
+  margin: 0 auto 1.5rem;
+}
+
+@media (min-width: 667px) {
+  .demo-stage .carousel-container {
+    display: flex;
+    max-width: 700px;
+  }
+
+  .demo-stage .carousel-status {
+    padding-left: 2.5rem;
+  }
+}
+
+.demo-stage .carousel-status {
+  max-width: 300px;
+}
+
+.demo-stage .carousel-buttons button {
+  margin: 0 0.25rem 0.25rem 0;
+  font-size: 12px;
+}
+
+.demo-stage .animals {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+}
+
+/* `.demo-stage ul` above gives every list a left padding. */
+.demo-stage .animals .carousel-viewer > ul,
+.demo-stage .animals .carousel-dots ul {
+  padding: 0;
+}
+
+.demo-stage .animals .carousel-slide {
+  flex: none;
+  width: 300px;
+  margin-right: 10px;
+}
+
+.demo-stage .animals .carousel-slide span {
+  display: block;
+  background: var(--sl-color-gray-6);
+  font-size: 1.2rem;
+  text-align: center;
+}
+
+.demo-stage .animals img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 14px;
+}
+
+.demo-stage .animals .carousel-nav {
+  color: var(--sl-color-text-accent);
+  text-decoration: none;
+}
+
+.demo-stage .animals .carousel-nav.next {
+  float: right;
+}
+
+.demo-stage .animals .inactive {
+  color: var(--sl-color-gray-4);
+}
+
+.demo-stage .animals .carousel-dots {
+  clear: both;
+}
+
+.demo-stage .animals .carousel-dots li {
+  margin: 0 3px;
+}
+
+.demo-stage .animals .carousel-dots a {
+  background: var(--sl-color-gray-4);
+}
+
+.demo-stage .animals .carousel-dots .active a {
+  background: var(--sl-color-text);
+}

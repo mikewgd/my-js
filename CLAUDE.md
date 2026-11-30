@@ -19,6 +19,7 @@ npm run check        # typecheck, lint, tests, build:lib, then verify (ES5 check
 npm run build        # library, then docs (apps/docs/dist). Library must build first
 npm run status       # legacy vs ported progress
 npm run test:browser # tests that need a real browser, in Chrome, against the built library (not part of check)
+npm run test:browser -- carousel   # only the suites whose file name has that in it
 ```
 
 One test file, or tests matching a name, from the repo root:

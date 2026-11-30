@@ -98,11 +98,19 @@ export async function launch(chromePath, size) {
       }
     });
 
+    // A command that Chrome never answers fails after 30 s, instead of leaving the test run stuck for ever.
     const send = (method, params = {}) =>
-      new Promise((resolve) => {
+      new Promise((resolve, reject) => {
         const id = ++nextId;
+        const timer = setTimeout(() => {
+          pending.delete(id);
+          reject(new Error(`Chrome did not answer ${method} in 30 s`));
+        }, 30000);
 
-        pending.set(id, resolve);
+        pending.set(id, (data) => {
+          clearTimeout(timer);
+          resolve(data);
+        });
         socket.send(JSON.stringify({ id, method, params }));
       });
 

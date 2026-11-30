@@ -18,15 +18,14 @@ This file is the working checklist. Run `npm run status` for a live count of wha
   `Events`) and wired into the classic-script build (see [Core helpers](#core-helpers)).
 - **Modal ported end to end as the reference example**: TypeScript class, SCSS, unit tests, a smoke
   scenario against the built bundle, a docs page with a live demo, and a generated API page.
-- **Ajax**, **Breakpoints**, **Animate**, **Dropdown** and **Tooltip** ported the same way. Ajax, Breakpoints and Animate have no
-  SCSS (no styles). Quirks: see [Known quirks](#known-quirks-backlog).
+- **Ajax**, **Breakpoints**, **Animate**, **Dropdown**, **Tooltip** and **Carousel** ported the same way. Ajax, Breakpoints
+  and Animate have no SCSS (no styles). Quirks: see [Known quirks](#known-quirks-backlog). That is every component
+  that had code on `master`: 7 of 7.
 - Docs site (Starlight + TypeDoc) building, with the built library served to the demos.
 
 **Not done:**
 
-- 1 of 7 components (carousel).
 - The two new components (input, radiocheck): need a spec, see [New components](#new-components).
-- Docs pages for the other components.
 - Cutover (redirects, Netlify settings, branch cleanup).
 
 **Not verified:** nothing here has run in a real IE10. See [Testing in IE10](#testing-in-ie10).
@@ -63,7 +62,7 @@ Run from the repo root.
 | `npm run check` | typecheck, lint, tests, library build, ES5 check + smoke test. Run before committing |
 | `npm run build` | library, then docs site (`apps/docs/dist`) |
 | `npm run status` | what is left to port, from `legacy/` vs `src/` |
-| `npm run test:browser` | tests that need a real browser (layout, scrolling), in Chrome, against the built library. Needs Chrome and skips without it; run `npm run build:lib` first. Not part of `check` |
+| `npm run test:browser` | tests that need a real browser (layout, scrolling), in Chrome, against the built library. Needs Chrome and skips without it; run `npm run build:lib` first. Not part of `check`. `npm run test:browser -- carousel` runs only the suites with that in their file name |
 | `npm run test:watch -w @mikewgd/myjs` | vitest in watch mode |
 
 ## Decisions, and why
@@ -479,6 +478,82 @@ Found while reading the legacy code or porting Modal. **Kept as-is on purpose** 
 - The documented `arrow` option never existed. Dropped.
 - Mouse only: no keyboard or focus support. Kept; documented.
 
+**Carousel**
+
+All of this was measured on the original in Chrome, with the original's own CSS, before the port.
+
+- Every slide added a `transitionend` listener to the list, and none were removed, so the callback, `complete()` and
+  `carousel.slide.end` ran once for the first slide, twice for the second, three times for the third: 6 calls after
+  three slides. The event also bubbles, so a transition of anything inside a slide (a hover effect on an image)
+  ended the slide early. There is one listener now, and it only counts the `transform` of the list itself. **(fixed)**
+- The carousel locked for ever (`animating` was never cleared) when a slide had nothing to move to: `goTo()` with the
+  slide it is on, and a click on the dot of the slide that is showing. The guard in the dot handler read
+  `self.animating` and `self.curr`, which do not exist. It also locks when the transition never runs, which is what
+  a page that turns transitions off (`transition: none`, reduced motion) does. Now `goTo()` ignores the slide it is on and
+  a slide that cannot move or has no transition finishes at once. A timer, the length of the transition and 500 ms,
+  is the last resort when the event does not come. **(fixed)**
+- `nav: false` threw from `init()` (`Cannot read properties of null (reading 'addEventListener')`): it bound the
+  links it had not made. **(fixed)**
+- `touch` was the one boolean that was never converted, so `data-carousel="touch:false"` (the string `"false"`)
+  turned swipe on. **(fixed)**
+- Autoplay: the id of the first timer was kept in a local variable, so `autoplay(false)`, and any `next()` or click, did
+  not stop it: autoplay ran on every 2 s after the user had used the carousel in the first interval. `destroy()`
+  in that interval left a timer that threw (`Cannot set properties of undefined`) when it fired. With `infinite`, autoplay
+  went the way of the last move, so after `prev()` it moved backwards while the index went forward (it showed slide
+  4 and said 0). **(fixed)**
+- `init()` twice on one element built the viewer, the links and the dots twice. It now starts from scratch, and
+  takes apart another `Carousel` that is running on the same element. **(fixed)**
+- `destroy()` twice threw, `destroy()` before `init()` emptied the element (`innerHTML = null`), and
+  `tabindex="0"` stayed on the element unless `arrowKeys` was on. The first two do nothing now, and the `tabindex` it
+  found is put back. **(fixed)**
+- Arrow keys: there was one `keydown` handler for the page, found by the name of its function, so after `destroy()` and
+  `init()` the keys never worked again (the registry kept the name, because `destroy()` used `removeEventListener`
+  and not `removeEvt`), and destroying the first of two carousels stopped the keys of the second. Every carousel
+  listens for itself now, and answers when the focus is on it or inside it. **(fixed)**
+- A swipe called `next()`, which slides, and then slid again: two `carousel.slide` and two `carousel.slide.end`
+  events and two callbacks. One now. A touch that starts while a slide is moving is ignored. **(fixed)**
+- The code for dragging with the mouse never ran: `mousedown` was never bound, and the document listeners were
+  removed under the names `onmouseup` and `onmouseove`. Swipe is touch only. **(dropped)**
+- The width and the gap are measured once, so after the window is resized the slides no longer line up (210 px off
+  after 1000 px to 600 px, in Chrome). `destroy()` and `init()` measure again. Kept; documented.
+- `current` and `goTo()` were not checked: `current: 10` with 6 slides showed blank space with no dot active, `goTo(99)`
+  did the same, and `goTo('2')` made the index a string. Now `current` is limited to the last slide, and `goTo()` ignores
+  what is not a slide, and a call while a slide is moving. **(fixed)**
+- A slide was an `<li>` whose `className` was exactly `carousel-slide`, so a second class hid it from the carousel (2
+  dots for 4 slides). Any `li.carousel-slide` is a slide now. **(fixed)**
+- A `null` or `undefined` element threw a `TypeError` from `init()`, a carousel with no slide threw one from
+  `getComputedStyle`, and a `margin-right` of `auto` made the width `NaN`. Now the constructor throws `The carousel
+  element must be an HTMLElement.`, `init()` throws `The carousel needs at least one slide`, and the gap is 0. **(changed)**
+- With one slide the Next link stayed usable, and did nothing. Both are inactive. **(fixed)**
+- With `infinite`, `goTo()` fired no `carousel.slide` or `carousel.slide.end`, and right after a wrap it moved
+  without a transition (the transition had been left at `none`). It is like any other slide now. **(fixed)**
+- `el.MLCarousel` was a copy with the options, the methods (but `init` was `true`) and `currentSlideIndex`. It is the
+  `Carousel` itself now, so the options are no longer on it (`el.MLCarousel.dots`). `event.detail.options` is the
+  settings and `currentSlideIndex` for every event: `carousel.init` had only the settings and the others had the
+  methods too. **(changed)**
+- `autoplaySpeed` of `''`, `0` or less was accepted (`isNum('')` is true), and `''` makes autoplay run with no wait. It
+  needs at least 1 now. **(fixed)**
+- The callbacks run after the carousel is brought up to date (the move from the copy of a slide to the real one,
+  with `infinite`), and not before it, so a callback that throws cannot leave it half-way. **(changed)**
+- `[data-carousel]` elements are started when the DOM is ready, not when the script runs. The docs site loads
+  `ml.js` in `<head>`, where there are none. **(changed)**
+- The position of the list was read with `WebKitCSSMatrix`, or `MSCSSMatrix` for IE. It is now taken from the computed
+  `matrix(...)` (or `matrix3d(...)`) text, which needs neither. **Not verified** in IE10.
+- `carousel.next` and `carousel.prev` are fired by `next()`, `prev()`, a swipe and the arrow keys. A dot, `goTo()`
+  and autoplay only fire `carousel.slide` and `carousel.slide.end`. Kept; documented.
+- The Next link comes before Previous in the markup, so in tab order. The original docs showed Previous first, which is
+  not what the code makes. Kept; documented.
+- The slides are made again from `innerHTML`, so listeners on what is inside a slide are lost, and with `infinite`
+  the copies repeat any `id`. `destroy()` puts the original markup back. Kept; documented.
+- `touchstart` is cancelled, so the page does not scroll when a touch starts on the carousel, and (from reading the
+  code, not tried on a touch screen) a link inside a slide cannot be tapped. `touchcancel` is not handled. Kept.
+- The CSS: `.carousel ul` also made the dots' list a flex container, `overflow-x: scroll` was dead (the inline
+  `overflow: hidden` wins), and the dots had colors. The slide list is `.carousel-viewer > ul` now, the viewer is
+  `overflow: hidden`, and the two colors of the dots moved to the docs skin (structure only). The original demo's
+  `.animals li` rule also matched the dots' `<li>`s: the docs skin styles `.carousel-slide`. **(changed)**
+- Your two `TODO`s are in the code: the markup (`<ul>` and `<li>`) and the hardcoded size of the dots. Both stay for
+  now (existing pages use that markup, and the page can set another size).
+
 **Core**
 
 - `$qAll` documented that it throws; it never could. **(docs fixed, behavior kept)**
@@ -566,12 +641,12 @@ Do these when the branch is ready to replace `master`.
   instead of self-contained scripts. If a component ever imports another component, add a `requires`
   field to the manifest.
 - **Real-browser tests.** jsdom has no layout, and a real Chrome check found two Modal bugs it could not
-  see (stacking and overlay position). **Done for `tooltip`** (2026-11-27): `npm run test:browser` runs
+  see (stacking and overlay position). **Done for `tooltip`, `dropdown` and `carousel`** (2026-11-27 to 11-29): `npm run test:browser` runs
   `packages/myjs/test-browser/*.browser.mjs` in the installed Chrome, against the built `dist/`. It is a small
   dependency-free client for the DevTools protocol (`cdp.mjs`), not `playwright-core`, which would add a
   dependency for about 100 lines. It can move the real mouse, and a watchdog turns an infinite loop into a
-  failed test. It needs Chrome and skips without it, so it is not part of `npm run check`. Next: decide whether
-  `carousel` gets one (it measures slides the same way), and whether a docs-page check, like the sweep of every
+  failed test, and a command that Chrome does not answer in 30 s fails instead of hanging. It needs Chrome and skips
+  without it, so it is not part of `npm run check`. Next: decide whether a docs-page check, like the sweep of every
   page that found the Dropdown problems, belongs here. Until then, **check every overlay-type component
   (dropdown, carousel) by eye on its docs page**.
 - **Renames and fixes** from the quirks backlog, after the port.

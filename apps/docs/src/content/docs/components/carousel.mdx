@@ -1,0 +1,163 @@
+---
+title: Carousel
+description: Cycle through images, text and other elements, like a carousel.
+head:
+  - tag: link
+    attrs:
+      rel: stylesheet
+      href: /myjs/css/carousel.css
+---
+
+import Demo from '../../../components/Demo.astro';
+import html from '../../../demos/carousel.html?raw';
+import js from '../../../demos/carousel.js?raw';
+
+Cycle through images, text and other elements, like a carousel.
+
+- The markup is a list, `<ul>`, and each slide is an `<li class="carousel-slide">`. The Next and Previous links and
+  the dots are made for you.
+- Start a carousel with a `data-carousel` attribute, or with JavaScript.
+- Next and Previous, dots, the arrow keys, swiping, autoplay, and `infinite`, which goes from the last slide to the
+  first, are all settings.
+- You can listen for the events a carousel fires, and give it a function to call after every slide.
+- Nested carousels are not supported.
+
+## Demo
+
+<Demo html={html} js={js} />
+
+Both carousels have the same markup. The first is started with JavaScript, the second by its `data-carousel`
+attribute.
+
+## Markup and CSS
+
+The library's CSS only lines the slides up in a row and hides the ones that are not showing. The slides' size, and the
+look of the links and the dots, are yours. The demo's are in this site's CSS.
+
+```html
+<div class="carousel" data-carousel="dots:true">
+  <ul>
+    <li class="carousel-slide"><img alt="" src="giraffe.jpg"></li>
+    <li class="carousel-slide"><img alt="" src="eagle.jpg"></li>
+    <li class="carousel-slide"><img alt="" src="lion.jpg"></li>
+  </ul>
+</div>
+```
+
+```css
+.carousel { max-width: 300px; }
+
+/* Each slide is as wide as the carousel, with a margin-right for the gap between two slides. */
+.carousel-slide { width: 300px; margin-right: 10px; flex: none; }
+
+/* The dots have a size (8px, from the library) but no color. */
+.carousel-dots a { background: #ccc; }
+.carousel-dots .active a { background: #000; }
+
+/* A link that cannot be used: Previous on the first slide, Next on the last. */
+.carousel .inactive { color: #ccc; }
+```
+
+Style the slides by their class, `.carousel-slide`, and not by `li`: the dots are `<li>` too.
+
+## Settings
+
+`data-carousel="autoplay:true:dots:true"` sets the options as `name:value` pairs separated by colons. With JavaScript,
+`new ML.Carousel(element, settings, callback)` takes them as an object.
+
+| Setting         | Default | What it is                                                                           |
+| --------------- | ------- | ------------------------------------------------------------------------------------ |
+| `current`       | `0`     | the slide to start on, counting from 0. A number past the last starts on the last   |
+| `autoplay`      | `false` | go to the next slide by itself, every `autoplaySpeed`                                |
+| `autoplaySpeed` | `2000`  | how long autoplay waits, in ms                                                       |
+| `dots`          | `false` | a dot for each slide                                                                 |
+| `nav`           | `true`  | the Next and Previous links                                                          |
+| `arrowKeys`     | `false` | the left and right arrow keys change the slide                                       |
+| `touch`         | `false` | swipe to change the slide                                                            |
+| `infinite`      | `false` | go from the last slide to the first, and from the first to the last                  |
+
+A value that is not valid is replaced by the default.
+
+```js
+var carousel = new ML.Carousel(
+  document.getElementById('animals'),
+  { dots: true, arrowKeys: true, infinite: true },
+  function (index, el) {
+    // After every slide. `index` is the slide it is on.
+    console.log(index, el);
+  }
+);
+
+carousel.init();
+
+carousel.next();
+carousel.prev();
+carousel.goTo(3);
+carousel.autoplay(true);
+carousel.destroy();
+```
+
+A carousel that `data-carousel` started is on its element, as `MLCarousel`:
+
+```js
+var carousel = document.getElementById('animals').MLCarousel;
+
+carousel.complete(function (index, el) {
+  console.log('now on slide', index);
+});
+```
+
+| Method            | What it does                                                                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `init()`          | builds the carousel, and starts it. The width is measured here                                                    |
+| `next()`, `prev()` | show the next or the previous slide                                                                              |
+| `goTo(index)`     | shows a slide. Nothing happens for an index that is not a slide, for the slide that is showing, or while a slide moves |
+| `autoplay(start)` | starts autoplay with `true`, stops it with `false`                                                                |
+| `complete(fn)`    | `fn(index, el)` is called after every slide, before the function you gave the constructor                         |
+| `destroy()`       | stops the carousel, removes its listeners, and puts the original markup back                                      |
+| `currentSlideIndex` | the slide it is on                                                                                              |
+
+## Events
+
+Fired on `document`. `event.detail` is `{ carousel, options }`: the element, and the settings with
+`currentSlideIndex`, the slide the carousel is on.
+
+| Event                | Fired when                                      |
+| -------------------- | ----------------------------------------------- |
+| `carousel.init`      | the carousel has started                        |
+| `carousel.next`      | `next()` moves to the next slide                |
+| `carousel.prev`      | `prev()` moves to the previous slide            |
+| `carousel.slide`     | a slide starts to move                          |
+| `carousel.slide.end` | a slide has finished moving                     |
+
+A swipe and the arrow keys call `next()` and `prev()`, so they fire `carousel.next` and `carousel.prev`. Autoplay, the dots
+and `goTo()` only fire `carousel.slide` and `carousel.slide.end`.
+
+```js
+document.addEventListener('carousel.slide.end', function (event) {
+  console.log(event.detail.carousel, event.detail.options.currentSlideIndex);
+});
+```
+
+## Notes
+
+- Each slide has to be as wide as the carousel, with a `margin-right` that is the gap between two slides: the carousel
+  moves the list by that much. It measures the width, and reads the gap from the first slide, **when it starts**.
+  If the window is resized and the carousel gets another width, the slides no longer line up. `destroy()` and
+  `init()` measure again.
+- It makes its own markup from the slides, so a listener that is bound to something inside a slide is lost when it
+  starts. `destroy()` puts the original markup back.
+- The carousel gets a `tabindex` of `0`, so that it can have the focus. `arrowKeys` only works when the focus is on the
+  carousel or on something inside it. With more than one carousel, the keys change the one that has the focus.
+- Anything that changes the slide stops autoplay: a link, a dot, a key, a swipe, and `next()`, `prev()` and
+  `goTo()`. There is no button that pauses it. Autoplay moves without being asked, so use it with care:
+  it is hard to use for people who need more time.
+- With `touch`, a swipe cancels the `touchstart` event, so that the browser does not scroll the page. A swipe of
+  more than 100px changes the slide, and a shorter one snaps back. Swiping with a mouse is not supported.
+- The Next link comes before the Previous link in the markup, and so in the order of the keyboard.
+- If the page turns transitions off (`transition: none`), the carousel finishes each slide at once.
+- The carousel does not meet accessibility standards: the slides have no labels or roles, and the dots are links.
+
+## API
+
+See the generated [`Carousel` class reference](/api/classes/carousel/) for every method and setting.

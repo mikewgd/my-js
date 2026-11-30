@@ -2,6 +2,7 @@
 //
 //   npm run build -w @mikewgd/myjs   (once, and after every change to the library)
 //   npm run test:browser
+//   npm run test:browser -- carousel     (only the suites whose file name contains "carousel")
 //
 // It needs Chrome. Without one it says so and exits 0, so it never blocks anyone who has none; set
 // CHROME_PATH to use a Chrome that is not in the usual places. It is not part of `npm run check`.
@@ -26,7 +27,10 @@ if (!existsSync(join(dist, 'global', 'tooltip.js'))) {
   process.exit(1);
 }
 
-const files = readdirSync(here).filter((name) => name.endsWith('.browser.mjs')).sort();
+const only = process.argv[2];
+const files = readdirSync(here)
+  .filter((name) => name.endsWith('.browser.mjs') && (!only || name.includes(only)))
+  .sort();
 let passed = 0;
 const failed = [];
 

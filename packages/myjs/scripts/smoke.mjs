@@ -226,6 +226,66 @@ const scenarios = {
     window.getComputedStyle = original;
   },
 
+  // The bundle starts every [data-carousel] element when the DOM is ready, and the DOM here is ready by the
+  // time the bundle runs. So the markup is put in the page, and the bundle is run again. jsdom has no layout
+  // and no transitions: the width is stubbed, a browser's `matrix(...)` is made from what was set, and the
+  // slides are finished by hand with `transitionend`. Real layout and transitions are checked by
+  // test-browser/carousel.browser.mjs.
+  async carousel(window, file) {
+    const { document, ML } = window;
+    const original = window.getComputedStyle;
+
+    window.getComputedStyle = (el, pseudo) => {
+      const style = original.call(window, el, pseudo);
+      if (el.tagName !== 'UL') return style;
+      const x = /translateX\((-?[\d.]+)px/.exec(el.style.transform);
+      return { transform: `matrix(1, 0, 0, 1, ${x ? x[1] : 0}, 0)`, getPropertyValue: (name) => style.getPropertyValue(name) };
+    };
+    Object.defineProperty(window.HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => 300 });
+
+    const slides = [0, 1, 2].map((i) => `<li class="carousel-slide" style="margin-right:10px">${i}</li>`).join('');
+    document.body.innerHTML =
+      `<div class="carousel" id="auto" data-carousel="dots:true:touch:false"><ul>${slides}</ul></div>` +
+      `<div class="carousel" id="js"><ul>${slides}</ul></div>`;
+
+    window.eval(readFileSync(join(dist, file), 'utf8'));
+
+    const auto = document.getElementById('auto');
+    check(auto.classList.contains('js-carousel-initialized'), 'carousel: a [data-carousel] element was not started when the DOM was ready');
+    check(auto.querySelectorAll('.carousel-dots li').length === 3, 'carousel: the settings of data-carousel were not used (no dots)');
+    check(auto.MLCarousel && typeof auto.MLCarousel.next === 'function', 'carousel: MLCarousel on the element is not the carousel');
+    check(!document.getElementById('js').classList.contains('js-carousel-initialized'), 'carousel: an element without data-carousel was started');
+
+    const called = [];
+    const ended = [];
+    document.addEventListener('carousel.slide.end', (e) => ended.push(e.detail.options.currentSlideIndex));
+
+    const js = document.getElementById('js');
+    const html = js.innerHTML;
+    const carousel = new ML.Carousel(js, { infinite: true }, (index, el) => called.push(index + (el === js ? '' : '?')));
+    const finish = () => js.querySelector('ul').dispatchEvent(new window.Event('transitionend', { bubbles: true }));
+
+    carousel.init();
+    check(js.querySelector('ul').style.transform === 'translateX(-310px)', `carousel: infinite did not start on the first slide: ${js.querySelector('ul').style.transform}`);
+
+    for (let i = 0; i < 3; i++) {
+      carousel.next();
+      finish();
+    }
+
+    check(called.join() === '1,2,0', `carousel: the callback was not called once for each slide: ${called.join()}`);
+    check(ended.join() === '1,2,0', `carousel: carousel.slide.end was not fired once for each slide: ${ended.join()}`);
+    check(js.querySelector('ul').style.transform === 'translateX(-310px)', 'carousel: infinite did not go from the last slide to the first');
+
+    carousel.destroy();
+    check(js.innerHTML === html && !js.MLCarousel, 'carousel: destroy() did not put the markup back');
+
+    auto.MLCarousel.destroy();
+    check(ML.El.Events.length === 0, `carousel: destroy() left ${ML.El.Events.length} listeners in ML.El.Events`);
+
+    window.getComputedStyle = original;
+  },
+
   // The bundle starts a Breakpoints itself when it loads, as the original did. This checks
   // that, then starts a second one with CSS in place and drives it by resizing the window.
   // The events are asynchronous, which is why scenarios are awaited.
@@ -302,7 +362,7 @@ for (const [name, entry] of Object.entries(manifest.components)) {
 
     if (scenarios[name]) {
       try {
-        await scenarios[name](window);
+        await scenarios[name](window, file);
       } catch (error) {
         failures.push(`${file}: ${name} scenario threw: ${error.message}`);
       }
