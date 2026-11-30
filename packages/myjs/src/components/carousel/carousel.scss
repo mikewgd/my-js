@@ -1,0 +1,38 @@
+/* CAROUSEL: structural styles only. */
+
+.carousel {
+  &-viewer {
+    overflow-y: hidden;
+    overflow-x: scroll;
+    position: relative;
+  }
+
+  &-dots {
+    margin: 14px 0;
+    text-align: center;
+
+    ul {
+      padding: 0;
+      margin: 0;
+      list-style-type: none;
+
+      a {
+        text-indent: -9999em;
+        text-decoration: none;
+        display: block;
+        border-radius: 100%;
+        width: 8px; // TODO: Maybe these should not be hardcoded? 
+        height: 8px;
+        background-color: #ccc;
+      }
+
+      .active a {
+        background-color: #000;
+      }
+      
+      li {
+        display: inline-block;
+      }
+    }
+  }
+}
