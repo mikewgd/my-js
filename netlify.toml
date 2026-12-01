@@ -5,10 +5,212 @@
 [build.environment]
   NODE_VERSION = "22.23.4"
 
-# Redirects for the old Jekyll URLs get added at cutover, once the matching
-# pages exist. See "Cutover checklist" in MIGRATION.md. Template:
-#
-# [[redirects]]
-#   from = "/tooltip"
-#   to = "/components/tooltip/"
-#   status = 301
+# Redirects for the URLs of the old Jekyll site (see "Cutover checklist" in MIGRATION.md):
+# its pages, its generated API pages, the pages that were dropped (they go to the home page), and its script
+# files. The old select.js is now dropdown.js. The old stylesheets (assets/css) are not redirected: the new CSS is
+# one file for each component, not the same set of rules.
+
+[[redirects]]
+  from = "/modal"
+  to = "/components/modal/"
+  status = 301
+
+[[redirects]]
+  from = "/modal.html"
+  to = "/components/modal/"
+  status = 301
+
+[[redirects]]
+  from = "/tooltip"
+  to = "/components/tooltip/"
+  status = 301
+
+[[redirects]]
+  from = "/tooltip.html"
+  to = "/components/tooltip/"
+  status = 301
+
+[[redirects]]
+  from = "/carousel"
+  to = "/components/carousel/"
+  status = 301
+
+[[redirects]]
+  from = "/carousel.html"
+  to = "/components/carousel/"
+  status = 301
+
+[[redirects]]
+  from = "/ajax"
+  to = "/utilities/ajax/"
+  status = 301
+
+[[redirects]]
+  from = "/ajax.html"
+  to = "/utilities/ajax/"
+  status = 301
+
+[[redirects]]
+  from = "/animate"
+  to = "/utilities/animate/"
+  status = 301
+
+[[redirects]]
+  from = "/animate.html"
+  to = "/utilities/animate/"
+  status = 301
+
+[[redirects]]
+  from = "/breakpoints"
+  to = "/utilities/breakpoints/"
+  status = 301
+
+[[redirects]]
+  from = "/breakpoints.html"
+  to = "/utilities/breakpoints/"
+  status = 301
+
+[[redirects]]
+  from = "/custom-select-menu"
+  to = "/components/dropdown/"
+  status = 301
+
+[[redirects]]
+  from = "/custom-select-menu.html"
+  to = "/components/dropdown/"
+  status = 301
+
+[[redirects]]
+  from = "/custom-radio-buttons-checkboxes"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/custom-radio-buttons-checkboxes.html"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/placeholder-polyfill"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/placeholder-polyfill.html"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/docs/ML.Ajax.html"
+  to = "/api/classes/ajax/"
+  status = 301
+
+[[redirects]]
+  from = "/docs/ML.Animate.html"
+  to = "/api/classes/animate/"
+  status = 301
+
+[[redirects]]
+  from = "/docs/ML.Breakpoints.html"
+  to = "/api/classes/breakpoints/"
+  status = 301
+
+[[redirects]]
+  from = "/docs/ML.Carousel.html"
+  to = "/api/classes/carousel/"
+  status = 301
+
+[[redirects]]
+  from = "/docs/ML.Dropdown.html"
+  to = "/api/classes/dropdown/"
+  status = 301
+
+[[redirects]]
+  from = "/docs/ML.Modal.html"
+  to = "/api/classes/modal/"
+  status = 301
+
+[[redirects]]
+  from = "/docs/ML.Tooltip.html"
+  to = "/api/classes/tooltip/"
+  status = 301
+
+[[redirects]]
+  from = "/docs/"
+  to = "/api/readme/"
+  status = 301
+
+[[redirects]]
+  from = "/docs/index.html"
+  to = "/api/readme/"
+  status = 301
+
+[[redirects]]
+  from = "/assets/js/ajax.js"
+  to = "/myjs/js/ajax.js"
+  status = 301
+
+[[redirects]]
+  from = "/assets/js/ajax.min.js"
+  to = "/myjs/js/ajax.min.js"
+  status = 301
+
+[[redirects]]
+  from = "/assets/js/animate.js"
+  to = "/myjs/js/animate.js"
+  status = 301
+
+[[redirects]]
+  from = "/assets/js/animate.min.js"
+  to = "/myjs/js/animate.min.js"
+  status = 301
+
+[[redirects]]
+  from = "/assets/js/breakpoints.js"
+  to = "/myjs/js/breakpoints.js"
+  status = 301
+
+[[redirects]]
+  from = "/assets/js/breakpoints.min.js"
+  to = "/myjs/js/breakpoints.min.js"
+  status = 301
+
+[[redirects]]
+  from = "/assets/js/carousel.js"
+  to = "/myjs/js/carousel.js"
+  status = 301
+
+[[redirects]]
+  from = "/assets/js/carousel.min.js"
+  to = "/myjs/js/carousel.min.js"
+  status = 301
+
+[[redirects]]
+  from = "/assets/js/modal.js"
+  to = "/myjs/js/modal.js"
+  status = 301
+
+[[redirects]]
+  from = "/assets/js/modal.min.js"
+  to = "/myjs/js/modal.min.js"
+  status = 301
+
+[[redirects]]
+  from = "/assets/js/tooltip.js"
+  to = "/myjs/js/tooltip.js"
+  status = 301
+
+[[redirects]]
+  from = "/assets/js/tooltip.min.js"
+  to = "/myjs/js/tooltip.min.js"
+  status = 301
+
+[[redirects]]
+  from = "/assets/js/select.js"
+  to = "/myjs/js/dropdown.js"
+  status = 301
+
+[[redirects]]
+  from = "/assets/js/select.min.js"
+  to = "/myjs/js/dropdown.min.js"
+  status = 301

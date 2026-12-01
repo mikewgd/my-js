@@ -224,7 +224,7 @@ fixed), the API link, and last the Enhancements checklist (`- [ ]` not built, `-
 - Demo-only CSS goes in `src/styles/demo.css`, scoped under `.demo-stage` and themed with Starlight
   variables so it follows light and dark mode.
 - Every docs build prints two warnings from Starlight/Astro (no optional `i18n` collection, no
-  optional custom 404 entry). The build succeeds. I did not check whether a fresh Starlight template
+  optional custom 404 entry). The build succeeds. Not checked: whether a fresh Starlight template
   prints the same.
 
 ## IE10: rules and their limits
@@ -331,7 +331,7 @@ Found while reading the legacy code or porting Modal. **Kept as-is on purpose** 
   page. It is now removed when the request completes. **(fixed)**
 - The `ActiveXObject` and `XDomainRequest` fallbacks (IE9 and older) are gone. **(dropped, dead code on
   IE10+.)** The "CORS is not supported." error stays, for a browser without `withCredentials`.
-- **Not verified:** I believe IE10 and IE11 do not support `xhr.responseType = 'json'`, and the demos use it.
+- **Not verified:** IE10 and IE11 are believed not to support `xhr.responseType = 'json'`, and the demos use it.
   If so, `xhr.response` is not parsed there. Check this before relying on `'json'` in IE.
 
 **Breakpoints**
@@ -361,7 +361,7 @@ Found while reading the legacy code or porting Modal. **Kept as-is on purpose** 
   pending; `init()` afterwards reads the CSS again. **(added)**
 - `event.detail` is now a copy, so a listener that changes it cannot corrupt the comparison for the next
   event. (The original handed out its internal object.) **(fixed)**
-- The original read each rule's `conditionText`, which I believe IE10 lacks, so it would have thrown there.
+- The original read each rule's `conditionText`, which IE10 is believed to lack, so it would have thrown there.
   The port reads `media.mediaText`. **Not verified** in IE. It also skips a stylesheet the browser will not
   let it read (cross-origin) instead of throwing.
 
@@ -616,7 +616,16 @@ Do these when the branch is ready to replace `master`.
 
 - [ ] Compare every demo against the live old site (https://myjs.mikewgd.com) side by side.
 
-- [ ] Redirects in `netlify.toml` (old Jekyll URLs; each exists with and without `.html`):
+- [x] Before the repo is public: the history was scanned for secrets (370 commits, every branch: none), and no private
+  file or local path is tracked (2026-12-01).
+
+- [x] Before the repo is public: the license is MIT (2026-12-01): `LICENSE`, and the `license` field of the package.
+
+- [ ] Make the GitHub repo public (Settings, General, Danger Zone). Then set its description and topics.
+
+- [x] Redirects in `netlify.toml` (old Jekyll URLs; each exists with and without `.html`). Done 2026-12-01: the pages
+  below, and the old script files `assets/js/<name>.js` and `.min.js` (the old `select` is `dropdown`) to `/myjs/js/`. The
+  old stylesheets (`assets/css`) are not redirected: the new CSS is one file for each component, not the same rules.
 
   | Old | New |
   | --- | --- |
@@ -633,10 +642,10 @@ Do these when the branch is ready to replace `master`.
 - [ ] Netlify: turn off Identity and Git Gateway (only the CMS used them). Dashboard setting.
 
 - [ ] `ie67`: `git tag ie67-final origin/ie67 && git push origin ie67-final`, then
-  `git push origin --delete ie67`. You approved this; do it only at cutover. The tag keeps every commit.
+  `git push origin --delete ie67`. Do this only at cutover. The tag keeps every commit.
   Its separate Netlify site (`ie67.myjs.mikewgd.com`, if it exists) is in the dashboard.
 
-- [ ] The 8 `dependabot/*` branches on origin: delete (you approved). They target the old `package.json`.
+- [ ] The 8 `dependabot/*` branches on origin: delete. They target the old `package.json`.
 
 - [x] Delete `legacy/`. Done 2026-11-30, early: the tag `legacy-reference` keeps it.
 
@@ -650,7 +659,8 @@ Do these when the branch is ready to replace `master`.
 
 - **CI.** A GitHub Actions workflow running `npm run check` on pull requests. Not added yet.
 - **npm publish.** Pick the scope and name and check they are free; remove `"private": true`; add
-  `license`, `repository`, `homepage`; decide a versioning and changelog policy; test the package with
+  `license` (`repository`, `homepage` and `bugs` are there; the versioning and changelog policy is in
+  `CHANGELOG.md`); test the package with
   `npm pack` and an install into a scratch project (check that every `exports` path resolves).
   jsDelivr will then serve the global builds for `<script>` tags straight from npm.
 - **Custom-bundle tool.** `dist/manifest.json` already lists, per component, the files, sizes and the
@@ -695,7 +705,7 @@ Do these when the branch is ready to replace `master`.
 ## Open questions
 
 1. Package scope and name: `@mikewgd/myjs` is a placeholder.
-2. License: the old repo had none.
+2. ~~License~~: MIT (decided 2026-12-01).
 3. The script-tag global, `ML`: keep the name, rename it (for example to `MyJS`) before publishing, or drop the script
    builds and ship modules only. See decision 11.
 4. Is a real IE10 test setup worth it, and which one? ([Testing in IE10](#testing-in-ie10)) Related: when to

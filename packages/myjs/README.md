@@ -5,8 +5,12 @@ Each component ships as its own file, so you load only what you use.
 
 Documentation, live demos and the API reference: https://myjs.mikewgd.com
 
-> **Not published to npm yet.** Until it is, build it from source (`npm run build:lib` in the
-> repository root) and use the files in `dist/`.
+> **Pre-release (`0.x`), and not published to npm yet.** Until it is, build it from source (`npm run build:lib` in the
+> repository root) and use the files in `dist/`. The API can still change between `0.x` versions: see the
+> [changelog](https://github.com/mikewgd/my-js/blob/master/CHANGELOG.md).
+
+A **component** has markup or CSS (Modal, Dropdown, Tooltip, Carousel). A **utility** is behavior only (Ajax, Animate,
+Breakpoints).
 
 ## With a script tag
 
@@ -21,8 +25,9 @@ Classic scripts that define a global, `ML`. No bundler needed.
 </script>
 ```
 
-- `global/<component>.js` (and `.min.js`) is one component plus the helpers it needs.
-- `global/ml.js` (and `.min.js`) is every component; `css/myjs.css` is every component's styles.
+- `global/<name>.js` (and `.min.js`) is one component or utility plus the helpers it needs.
+- `global/ml.js` (and `.min.js`) is all of them; `css/myjs.css` is every component's styles.
+- `ML` holds the classes and nothing else. The helper functions (`$q`, `evt`, `ready`, ...) are in the module build.
 - Several single-component scripts can share a page; they all extend the same `ML`.
 - The CSS provides structure only (positioning, show/hide). Colors, borders and spacing are yours.
 
@@ -53,9 +58,14 @@ modals.init();
 
 ## Browser support
 
-Targets IE10 and newer; the output is ES5.
+Targets IE10 and newer. The output is ES5, and the code only uses ES5 and DOM APIs, which lint and the build check. It has not
+been run in a real IE10 yet: the tests run in jsdom and in Chrome.
+
+## License
+
+[MIT](https://github.com/mikewgd/my-js/blob/master/LICENSE)
 
 ## Contributing
 
-Source, build and the migration plan live in the repository:
+Source, tests, the build and the documentation site live in the repository:
 https://github.com/mikewgd/my-js

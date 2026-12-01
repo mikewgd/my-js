@@ -1,52 +1,101 @@
 # myjs
 
-Dependency-free UI components written in TypeScript and compiled to ES5, targeting IE10 and newer.
-Live documentation and demos: https://myjs.mikewgd.com
+Dependency-free UI components written in TypeScript and compiled to ES5, for browsers back to IE10.
 
-Components use classic `<script>` tags (a global `ML`) or ES modules, and each ships as its own file, so
-you load only what you use.
+[Documentation and live demos](https://myjs.mikewgd.com) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/mikewgd/my-js/issues)
 
-> **Work in progress.** This branch (`rearchitect`) is a rewrite of the original site. Four components (Modal,
-> Dropdown, Tooltip, Carousel) and three utilities (Ajax, Animate, Breakpoints) are ported.
-> See [MIGRATION.md](MIGRATION.md) for the plan, the checklist and the decisions.
+> **Pre-release (`0.x`).** It is not published to npm yet, and the API can still change between `0.x` versions.
+> Every change is in the [changelog](CHANGELOG.md).
 
-## Repository layout
+## What is in it
 
-| Path | What |
+| | |
 | --- | --- |
-| `packages/myjs` | the library (`@mikewgd/myjs`): TypeScript source, tests, build |
-| `apps/docs` | the documentation site (Astro Starlight + TypeDoc) |
+| **Components** (markup or CSS) | [Modal](https://myjs.mikewgd.com/components/modal/), [Dropdown](https://myjs.mikewgd.com/components/dropdown/) (a styleable `<select>`), [Tooltip](https://myjs.mikewgd.com/components/tooltip/), [Carousel](https://myjs.mikewgd.com/components/carousel/) |
+| **Utilities** (behavior only) | [Ajax](https://myjs.mikewgd.com/utilities/ajax/), [Animate](https://myjs.mikewgd.com/utilities/animate/), [Breakpoints](https://myjs.mikewgd.com/utilities/breakpoints/) (a resize event based on the breakpoints in your CSS) |
+| **Helpers** | the small functions the others are built from (`$q`, `evt`, `ready`, ...), for your own code: [Helpers](https://myjs.mikewgd.com/guides/helpers/) |
 
-## Getting started
+- **No dependencies.** Plain TypeScript over the DOM. Each component and utility is its own file, so you load only what you use.
+- **Script tag or ES modules.** A classic `<script>` defines a global, `ML`, with the classes. A bundler can import the typed
+  ES modules instead.
+- **Structure only CSS.** The stylesheet of a component positions it and shows or hides it. Colors, borders and spacing are yours.
+- **Typed and documented from the source.** The [API reference](https://myjs.mikewgd.com/api/readme/) is generated from the
+  TypeScript, so it cannot drift.
 
-Requires Node 22.23.4 or newer (see `.nvmrc`).
+## Quick start
 
-```sh
-npm install
-npm run dev      # rebuilds the library on change and runs the docs site
-```
-
-| Command | What it does |
-| --- | --- |
-| `npm run check` | typecheck, lint, format check, tests, library build, ES5 output check and smoke test |
-| `npm run format` | Prettier, on the code and the Sass |
-| `npm run build` | build the library, then the docs site into `apps/docs/dist` |
-| `npm run test:browser` | the tests that need a real browser (needs Chrome) |
-
-## Using a built component
+With a script tag, no bundler needed:
 
 ```html
 <link rel="stylesheet" href="css/modal.css">
 <script src="js/modal.js"></script>
+
+<a href="#" rel="my-modal" data-modal="">Open</a>
+<div class="modal" id="my-modal">
+  <a href="#" class="modal-close">Close</a>
+  <p>Hello.</p>
+</div>
+
 <script>
   var modals = new ML.Modal();
   modals.init();
 </script>
 ```
 
-Build output is in `packages/myjs/dist`: `global/` (script tags), `esm/` and `types/` (bundlers),
-`css/`, and `manifest.json`. The package is not published to npm yet.
+With a bundler (ES5 syntax, with TypeScript declarations):
+
+```ts
+import { Modal } from '@mikewgd/myjs';
+
+const modals = new Modal();
+modals.init();
+```
+
+`js/modal.js` and `css/modal.css` are in the `dist/` folder of the build. There is no npm package yet: build it from
+source, as below, and use the files in `packages/myjs/dist`. Each page of the
+[documentation](https://myjs.mikewgd.com) has a live demo and the exact code that runs it.
+
+## Browser support
+
+The target is IE10 and newer. The output is ES5, and the code only uses ES5 and DOM APIs: ESLint and the build check it,
+and `npm run check` fails if anything newer gets in. **It has not been run in a real IE10 yet**: the tests run in
+jsdom and in Chrome.
+
+## Development
+
+Requires Node 22.23.4 or newer (see `.nvmrc`).
+
+```sh
+npm install
+npm run dev      # rebuilds the library on change, and runs the docs site
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run check` | typecheck, lint, format check, tests, library build, ES5 output check and smoke test. Run it before a commit |
+| `npm run build` | build the library, then the docs site into `apps/docs/dist` |
+| `npm run format` | Prettier, on the code and the Sass |
+| `npm run test:browser` | the tests that need a real browser: layout, scrolling, real mouse and keys (needs Chrome) |
+
+| Path | What |
+| --- | --- |
+| `packages/myjs` | the library, `@mikewgd/myjs`: the source in `src/`, its tests, the build in `scripts/` |
+| `apps/docs` | the documentation site (Astro Starlight, with the API reference generated by TypeDoc) |
+
+The tests are in three layers: unit tests in jsdom (`npm test`), a smoke test of the built bundles, and the real-browser
+tests in `packages/myjs/test-browser`. The conventions are enforced by ESLint and Prettier; the ones a tool cannot check
+are in [CLAUDE.md](CLAUDE.md). [MIGRATION.md](MIGRATION.md) is the record of how the old scripts became this library: the
+decisions, and every difference from the old behavior.
+
+## Versioning
+
+[Semantic Versioning](https://semver.org). While the version starts with `0.`, a new feature or a change that someone could
+depend on raises the middle number, and a fix raises the last one. The [changelog](CHANGELOG.md) lists each release.
 
 ## Feedback
 
 Bugs and ideas: [GitHub issues](https://github.com/mikewgd/my-js/issues).
+
+## License
+
+[MIT](LICENSE)
