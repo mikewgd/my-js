@@ -20,7 +20,6 @@
     "test": "npm run test -w @mikewgd/myjs",
     "test:browser": "npm run test:browser -w @mikewgd/myjs",
     "verify": "npm run verify -w @mikewgd/myjs",
-    "status": "npm run status -w @mikewgd/myjs",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build:lib && npm run verify",
     "format": "prettier --write \"packages/myjs/{src,test,scripts,test-browser}/**/*.{ts,mjs,js,scss}\" \"packages/myjs/*.{js,mjs,json}\" \"apps/docs/src/**/*.{css,js}\" \"apps/docs/*.mjs\" \"apps/docs/integrations/*.mjs\"",
     "format:check": "prettier --check \"packages/myjs/{src,test,scripts,test-browser}/**/*.{ts,mjs,js,scss}\" \"packages/myjs/*.{js,mjs,json}\" \"apps/docs/src/**/*.{css,js}\" \"apps/docs/*.mjs\" \"apps/docs/integrations/*.mjs\""

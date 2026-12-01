@@ -3,7 +3,6 @@
 node_modules
 dist
 coverage
-legacy
 package-lock.json
 apps/docs/.astro
 apps/docs/dist

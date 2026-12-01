@@ -3,11 +3,13 @@
 Rearchitecture of `my-js`: from a Jekyll + gulp 3 site with ES5 scripts to a monorepo with a
 TypeScript library (ES5 output, IE10+) and a Starlight docs site.
 
-This file is the working checklist. Run `npm run status` for a live count of what is left.
+This file is the record of the port (the decisions, and what changed from the old code) and the cutover checklist.
 
 - **Branch:** all of this lives on `rearchitect`. `master` is still the old Jekyll site and stays the
   production deploy until this branch is merged.
-- **Old code:** moved, not deleted, into `legacy/` so you can port from it. `legacy/` is deleted at cutover.
+- **Old code:** kept in `legacy/` while it was ported, and deleted from this branch on 2026-11-30. It is in git: the tag
+  `legacy-reference` points at the last commit that has it (`git show legacy-reference:legacy/_source/js/raw/carousel.js`),
+  and `master` has it until this branch is merged.
 
 ## Where things stand
 
@@ -45,7 +47,7 @@ packages/myjs/                         the library, @mikewgd/myjs (private for n
   src/utilities/<name>/                a utility: index.ts, <name>.ts, global.ts (no CSS)
   src/global/install.ts                the `window.ML` object for classic <script> builds
   src/index.ts                         ESM entry: one line per component or utility
-  scripts/                             build.mjs, smoke.mjs, port-status.mjs
+  scripts/                             build.mjs, smoke.mjs
   test/                                vitest (jsdom), mirrors src/
 apps/docs/                             Starlight site
   src/content/docs/components/*.mdx    one page per component
@@ -54,7 +56,6 @@ apps/docs/                             Starlight site
   src/demos/<name>.{html,js}           demo source, both run AND shown on the page
   src/styles/demo.css                  all demo theming (the library ships structure only)
   integrations/myjs-assets.mjs         serves/copies packages/myjs/dist at /myjs/{js,css}
-legacy/                                the old site, for reference; deleted at cutover
 ```
 
 Build output goes to `packages/myjs/dist/` (`types/`, `esm/`, `global/`, `css/`, `manifest.json`),
@@ -69,7 +70,6 @@ Run from the repo root.
 | `npm run dev` | rebuild the library on change and run the docs dev server |
 | `npm run check` | typecheck, lint, tests, library build, ES5 check + smoke test. Run before committing |
 | `npm run build` | library, then docs site (`apps/docs/dist`) |
-| `npm run status` | what is left to port, from `legacy/` vs `src/` |
 | `npm run test:browser` | tests that need a real browser (layout, scrolling), in Chrome, against the built library. Needs Chrome and skips without it; run `npm run build:lib` first. Not part of `check`. `npm run test:browser -- carousel` runs only the suites with that in their file name |
 | `npm run test:watch -w @mikewgd/myjs` | vitest in watch mode |
 
@@ -121,43 +121,34 @@ Run from the repo root.
     A name cannot be in both, because the bundles are named after them. A new non-UI class goes in
     `src/utilities/`, the same way.
 
-## Porting a component
+## Adding a component or utility
 
-`src/components/modal/` is the reference. For a component `<name>` (use the old bundle name from decision 8), or a
-utility (the same, in `src/utilities/`, with no `.scss`):
+`src/components/modal/` is the reference. A component has markup or CSS; a utility is behavior only, with no
+`.scss` (decision 12). For `<name>` in `src/<group>/`:
 
- 1. **Read the legacy file** in `legacy/_source/js/raw/`. Note its public API, its events, and anything
-    it does at load time.
- 2. **Create** `src/components/<name>/<name>.ts`**.** A class with typed options. Move closure state into
-    private fields. Bind handlers as arrow-function properties (one stable reference each) so
-    `removeEvt` works. Turn the JSDoc into TSDoc: `@param name - text`, no `{Type}`; `@example`
-    titles must be plain text (TypeDoc warns on backticks in the first line).
- 3. **Add** `index.ts` (re-export the class and its option/event types) and `global.ts`
-    (`installGlobals({ Name })`). If the legacy file ran something at load time (`ML.Dropdown()`,
-    `ML.Breakpoints()`), do it in `global.ts`, **never** at import time in `<name>.ts`.
- 4. **Add one line to** `src/index.ts`**.**
- 5. **Port its CSS** from `legacy/_source/scss/scripts/_<name>.scss` to `<name>.scss` next to the code.
-    Structure only: positioning, show/hide. The old `main/scripts/_<name>.scss` is demo skin and goes
-    into `apps/docs/src/styles/demo.css`.
- 6. **Port any helper it needs** into `src/core` (see below), and export it from `src/core/index.ts`.
- 7. **Write tests** in `test/components/<name>.test.ts` (`test/utilities/` for a utility). Pin legacy behavior
-    first, including quirks, with a comment. `test/architecture.test.ts` fails if `index.ts`, `global.ts`, the
-    `src/index.ts` export or the docs page (`apps/docs/src/content/docs/<group>/<name>.mdx`) is
-    missing. The docs page is required as soon as the folder exists, so add a stub early and flesh it
-    out in step 9.
- 8. **Add a smoke scenario** for it in `scripts/smoke.mjs`. It runs against the built, minified
+ 1. **Create** `src/<group>/<name>/<name>.ts`**.** A class with typed options. Bind handlers as arrow-function
+    properties (one stable reference each) so `removeEvt` works. Write TSDoc: `@param name - text`, no `{Type}`;
+    `@example` titles must be plain text (TypeDoc warns on backticks in the first line). The constructor holds the
+    settings, `init()` reads the page and builds, `destroy()` undoes `init()` (see Conventions in `CLAUDE.md`).
+ 2. **Add** `index.ts` (re-export the class and its option/event types) and `global.ts`
+    (`installGlobals({ Name })`). Anything that runs at load time (starting itself, as Breakpoints does, or starting
+    the `[data-carousel]` elements) goes in `global.ts`, **never** at import time in `<name>.ts`.
+ 3. **Add one line to** `src/index.ts`**.**
+ 4. **CSS (a component):** `<name>.scss` next to the code. Structure only: positioning, show/hide. Colors, sizes
+    and spacing go into `apps/docs/src/styles/demo.css`.
+ 5. **Helpers:** use the ones in `src/core` (check first). A helper two things need goes in core, and is exported
+    from `src/core/index.ts`.
+ 6. **Write tests** in `test/<group>/<name>.test.ts`. `test/architecture.test.ts` fails if `index.ts`, `global.ts`,
+    the `src/index.ts` export or the docs page (`apps/docs/src/content/docs/<group>/<name>.mdx`) is missing, or if a
+    utility has a stylesheet. The docs page is required as soon as the folder exists, so add a stub early. Anything
+    that measures, scrolls or hit-tests also gets a suite in `test-browser/`.
+ 7. **Add a smoke scenario** for it in `scripts/smoke.mjs`. It runs against the built, minified
     bundles, which is what actually ships.
- 9. **Docs:** see [Docs migration](#docs-migration).
-10. **Done when:** `npm run check` passes, `npm run status` shows `[x]`, the docs page works.
+ 8. **Docs:** see [Docs pages](#docs-pages).
+ 9. **Done when:** `npm run check` passes (ESLint wants a comment on every function and the class members in
+    order, Prettier formats), the docs page works in a browser, and its Enhancements checklist says what is not built.
 
-Suggested order, easiest first: `ajax` → `animate` → `breakpoints` → `dropdown` → `tooltip` → `carousel`.
-
-Things seen in the legacy code to plan for:
-
-- `breakpoints` (`bpEvent.js`) and `dropdown` (`select.js`, `ML.Dropdown`) initialize themselves at the bottom of
-  the file.
-- `carousel` is by far the largest (769 lines).
-- Components that scan the page in `init()` (like Modal) can only be initialized once per docs page.
+A thing to plan for: a component that scans the page in `init()` (like Modal) can only be initialized once per docs page.
 
 ## Core helpers
 
@@ -215,25 +206,21 @@ Decided 2026-11-30: nothing is ported. `input.js` and `radiocheck.js` were empty
 (custom radio buttons and checkboxes, placeholder polyfill) were CSS only ("No JS needed"). The only JavaScript is on the
 `ie67` branch, and it is IE6/7 code: it replaced each input with a `<span>` and the `checkbox.gif` and `radio.gif`
 sprites, because those browsers had no `:checked` or `:focus`. IE10 has both, so CSS does the job, and IE10 has the
-native `placeholder`. The pages are left in `legacy/`, which is deleted at cutover.
+native `placeholder`. The pages were in the `legacy/` folder, which is gone (see the top of this file).
 
-## Docs migration
+## Docs pages
 
-Each old post in `legacy/_posts/` becomes `apps/docs/src/content/docs/<group>/<name>.mdx`: `components/` for a component, `utilities/` for a utility.
-Use `components/modal.mdx` and `src/demos/modal.*` as the template.
+A page for each component or utility lives in `apps/docs/src/content/docs/<group>/<name>.mdx`: `components/` for a
+component, `utilities/` for a utility. Use `components/modal.mdx` and `src/demos/modal.*` as the template: a description
+in the frontmatter, a short list of what it does, the Demo, the Settings, the Events, the Notes (limits that are not
+fixed), the API link, and last the Enhancements checklist (`- [ ]` not built, `- [x]` built).
 
-| Old front matter | New home |
-| --- | --- |
-| `title`, `description` | MDX frontmatter |
-| `notes` | a "Notes" section in the MDX |
-| `examples` (escaped one-line string) | `src/demos/<name>.html`, rendered by `<Demo>` |
-| `script` (inline `<script>` block) | `src/demos/<name>.js`, without the `<script>` tags |
-| `docs: ML.X.html` | link to `/api/classes/<x>/` (generated by TypeDoc) |
-| `scriptFile` | not needed: every page loads `ml.js`. If the component has CSS, add its file to the page's frontmatter `head` (see `modal.mdx`); `myjs.css` is not loaded globally because `.dropdown` collides with Starlight's own |
-| `assets/img/carousel-imgs/x.jpg` | `/img/carousel/x.jpg` (already copied to `public/`) |
-
-- The API reference is regenerated on every docs build from the TSDoc in `src/index.ts`'s exports.
-  Nothing to write by hand.
+- The demo is `src/demos/<name>.html` and `<name>.js` (without `<script>` tags), rendered by `<Demo>`: it runs, and it
+  is shown on the page.
+- Every page loads `ml.js`. If the component has CSS, add its file to the page's frontmatter `head` (see
+  `modal.mdx`); `myjs.css` is not loaded globally because `.dropdown` collides with Starlight's own.
+- The API reference is regenerated on every docs build from the TSDoc in `src/index.ts`'s exports, and a page links to
+  it as `/api/classes/<name>/`. Nothing to write by hand.
 - Demo-only CSS goes in `src/styles/demo.css`, scoped under `.demo-stage` and themed with Starlight
   variables so it follows light and dark mode.
 - Every docs build prints two warnings from Starlight/Astro (no optional `i18n` collection, no
@@ -651,7 +638,7 @@ Do these when the branch is ready to replace `master`.
 
 - [ ] The 8 `dependabot/*` branches on origin: delete (you approved). They target the old `package.json`.
 
-- [ ] Delete `legacy/`.
+- [x] Delete `legacy/`. Done 2026-11-30, early: the tag `legacy-reference` keeps it.
 
 - [ ] Update the GitHub repo description. The old README linked to the `ie67` branch; the new one does not.
 

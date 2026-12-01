@@ -7,8 +7,7 @@ Components use classic `<script>` tags (a global `ML`) or ES modules, and each s
 you load only what you use.
 
 > **Work in progress.** This branch (`rearchitect`) is a rewrite of the original site. Four components (Modal,
-> Dropdown, Tooltip, Carousel) and three utilities (Ajax, Animate, Breakpoints) are ported. `legacy/` still holds the
-> original code until cutover.
+> Dropdown, Tooltip, Carousel) and three utilities (Ajax, Animate, Breakpoints) are ported.
 > See [MIGRATION.md](MIGRATION.md) for the plan, the checklist and the decisions.
 
 ## Repository layout
@@ -17,7 +16,6 @@ you load only what you use.
 | --- | --- |
 | `packages/myjs` | the library (`@mikewgd/myjs`): TypeScript source, tests, build |
 | `apps/docs` | the documentation site (Astro Starlight + TypeDoc) |
-| `legacy` | the old Jekyll site and ES5 scripts, kept for reference until cutover |
 
 ## Getting started
 
@@ -33,7 +31,6 @@ npm run dev      # rebuilds the library on change and runs the docs site
 | `npm run check` | typecheck, lint, format check, tests, library build, ES5 output check and smoke test |
 | `npm run format` | Prettier, on the code and the Sass |
 | `npm run build` | build the library, then the docs site into `apps/docs/dist` |
-| `npm run status` | what is left to port from `legacy/` |
 | `npm run test:browser` | the tests that need a real browser (needs Chrome) |
 
 ## Using a built component

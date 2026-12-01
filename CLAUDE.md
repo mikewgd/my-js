@@ -5,10 +5,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## State of the repo
 
 This is the `rearchitect` branch: a monorepo rewrite of an older Jekyll + gulp site. **`master` is still
-the old live site.** The old code was moved to `legacy/` (read-only reference, deleted at cutover) and is
-being ported component by component. `MIGRATION.md` is the source of truth for the plan, the checklist,
-the decisions and the known-quirks backlog; read it before changing the architecture. `npm run status`
-prints what is left to port.
+the old live site.** The port of its seven scripts is finished. The old code was deleted from this branch
+(it is in git: the tag `legacy-reference` points at the last commit that has it, and `master` has it until the
+merge). `MIGRATION.md` is the record of the port: the decisions, the known-quirks backlog (what the old code did that
+was changed), and the cutover checklist; read it before changing the architecture.
 
 ## Commands (repo root; Node >= 22.23.4)
 
@@ -18,7 +18,6 @@ npm run dev          # library rebuild-on-change + docs dev server (concurrently
 npm run check        # typecheck, lint, format check, tests, build:lib, then verify (ES5 check + smoke). Run before committing
 npm run format       # Prettier, on the TypeScript, JavaScript, Sass and CSS (format:check only looks)
 npm run build        # library, then docs (apps/docs/dist). Library must build first
-npm run status       # legacy vs ported progress
 npm run test:browser # tests that need a real browser, in Chrome, against the built library (not part of check)
 npm run test:browser -- carousel   # only the suites whose file name has that in it
 ```
