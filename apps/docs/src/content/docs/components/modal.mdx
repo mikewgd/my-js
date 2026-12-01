@@ -52,6 +52,10 @@ document.addEventListener('modal.opened', function (event) {
 - Clicking the overlay (the dark area behind the modal), a `.modal-close` element, or anything inside one, closes the
   modal. The link that opens a modal can have other elements inside it, such as an icon: a click on them opens it.
 
+## API
+
+See the generated [`Modal` class reference](/api/classes/modal/) for every method and option.
+
 ## Enhancements
 
 A checklist. An unticked item is **not built**, and not promised: it says what is missing today. A ticked item has been built.
@@ -63,7 +67,3 @@ A checklist. An unticked item is **not built**, and not promised: it says what i
 - [ ] **`z-index` variables.** The overlay is 1 and the modal is 2. A setting would let a page change them.
 - [ ] **Cancelable events.** A `modal.beforeopen` event that a listener can cancel.
 - [ ] **More than one modal at a time.** Showing a modal hides the one that is open.
-
-## API
-
-See the generated [`Modal` class reference](/api/classes/modal/) for every method and option.

@@ -77,6 +77,10 @@ Opening the menu fires no event on it.
 - The class names are generic: `.dropdown`, `.dropdown-link` and `.dropdown-menu`. Do not load its CSS next to a
   framework that uses the same names (Bootstrap's dropdown does): the rules would reach that framework's markup.
 
+## API
+
+See the generated [`Dropdown` class reference](/api/classes/dropdown/) for every method.
+
 ## Enhancements
 
 A checklist. An unticked item is **not built**, and not promised: it says what is missing today. A ticked item has been built.
@@ -88,7 +92,3 @@ A checklist. An unticked item is **not built**, and not promised: it says what i
 - [ ] **The width.** It is measured once, when the custom select is made, so it is wrong if the `<select>` was hidden or the styles were not loaded yet.
 - [ ] **Opening upward.** The menu always opens downward and is shortened to fit; it could open upward when there is more room above.
 - [ ] **The native picker on a touch screen.** Showing the browser's own picker there would be easier to use than a custom menu.
-
-## API
-
-See the generated [`Dropdown` class reference](/api/classes/dropdown/) for every method.

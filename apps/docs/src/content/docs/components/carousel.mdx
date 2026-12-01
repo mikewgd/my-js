@@ -159,6 +159,10 @@ document.addEventListener('carousel.slide.end', function (event) {
 - If the page turns transitions off (`transition: none`), the carousel finishes each slide at once.
 - The carousel does not meet accessibility standards: the slides have no labels or roles, and the dots are links.
 
+## API
+
+See the generated [`Carousel` class reference](/api/classes/carousel/) for every method and setting.
+
 ## Enhancements
 
 A checklist. An unticked item is **not built**, and not promised: it says what is missing today. A ticked item has been built.
@@ -172,7 +176,3 @@ A checklist. An unticked item is **not built**, and not promised: it says what i
 - [ ] **Keyboard and screen readers.** A labelled region, slide labels like "2 of 6", real buttons for the links and dots, and `prefers-reduced-motion`.
 - [ ] **Link order.** Next comes before Previous in the markup, so in the order of the keyboard.
 - [ ] **The size of the dots.** It is 8px, and a page can set another with CSS. A CSS variable would be easier, and waits until IE10 is dropped.
-
-## API
-
-See the generated [`Carousel` class reference](/api/classes/carousel/) for every method and setting.

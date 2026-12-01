@@ -60,6 +60,10 @@ animation.to({ opacity: 0 }, { duration: 1000, easing: 'quad' });
   curve is steeper at the start than its name suggests. A relative target follows the curve exactly.
 - An animation cannot be cancelled once it has started.
 
+## API
+
+See the generated [`Animate` class reference](/api/classes/animate/) for every method and setting.
+
 ## Enhancements
 
 A checklist. An unticked item is **not built**, and not promised: it says what is missing today. A ticked item has been built.
@@ -72,7 +76,3 @@ A checklist. An unticked item is **not built**, and not promised: it says what i
 - [ ] **Easing the whole move.** A target that is not relative is eased from the value read on every frame, so the easing is applied to the distance that is left. A relative target follows the curve exactly.
 - [ ] **Reduced motion.** `prefers-reduced-motion` is not honored.
 - [ ] **More easings.** Named ones such as `ease-in-out`.
-
-## API
-
-See the generated [`Animate` class reference](/api/classes/animate/) for every method and setting.

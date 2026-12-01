@@ -48,6 +48,10 @@ network or CORS blocked the request. Both receive the `XMLHttpRequest`, so read 
   Each request adds a `<script>` to `<body>` and leaves it there. The callback name is added to the URL as it
   is, so only pass a name you trust.
 
+## API
+
+See the generated [`Ajax` class reference](/api/classes/ajax/) for every option.
+
 ## Enhancements
 
 A checklist. An unticked item is **not built**, and not promised: it says what is missing today. A ticked item has been built.
@@ -62,7 +66,3 @@ A checklist. An unticked item is **not built**, and not promised: it says what i
 - [ ] **A clearer name than `cors`.** It sets `withCredentials`, which sends cookies, and makes a request fail against a server that answers `Access-Control-Allow-Origin: *`.
 - [ ] **`FormData`, progress and defaults.** Sending a `FormData`, upload progress events, and defaults shared by every request.
 - [ ] **`responseType: 'json'` in IE10.** It is probably not supported there (not tried), so the response would not be parsed.
-
-## API
-
-See the generated [`Ajax` class reference](/api/classes/ajax/) for every option.

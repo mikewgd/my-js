@@ -78,6 +78,10 @@ document.addEventListener('tooltip.opened', function (event) {
 - `smart` only looks at the **window**. It does not know about a fixed header or a side navigation: a tooltip in
   `<body>` is drawn above them, and can cover them.
 
+## API
+
+See the generated [`Tooltip` class reference](/api/classes/tooltip/) for every method and setting.
+
 ## Enhancements
 
 A checklist. An unticked item is **not built**, and not promised: it says what is missing today. A ticked item has been built.
@@ -90,7 +94,3 @@ A checklist. An unticked item is **not built**, and not promised: it says what i
 - [x] **Hovering inside the link.** Hovering an icon inside the link failed, because the `rel` was read from the element under the mouse. It is read from the link now.
 - [ ] **Tall links.** A tooltip on the left or right is centered on a link about 16px high. Taller links are off.
 - [ ] **Content you can point at.** Letting the mouse move onto the tooltip without closing it.
-
-## API
-
-See the generated [`Tooltip` class reference](/api/classes/tooltip/) for every method and setting.
