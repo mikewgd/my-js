@@ -125,14 +125,23 @@ describe('url and environment', () => {
     expect(FakeXHR.instances).toHaveLength(0);
   });
 
-  it('throws for an empty url', () => {
+  it('throws for an empty url, or one that is only spaces, or not a string', () => {
     expect(() => send({ url: '' })).toThrow('Not a valid URL.');
+    expect(() => send({ url: '   ' })).toThrow('Not a valid URL.');
+    expect(() => send({ url: 42 as unknown as string })).toThrow('Not a valid URL.');
+    expect(FakeXHR.instances).toHaveLength(0);
   });
 
-  // Kept from the original: the check wants a last path segment.
-  it('throws for a url that ends in a slash (original behavior)', () => {
-    expect(() => send({ url: 'http://localhost/api/' })).toThrow('Not a valid URL.');
-    expect(FakeXHR.instances).toHaveLength(0);
+  // The check used to want a last path segment, so these were rejected.
+  it('accepts a url that ends in a slash, and the root', () => {
+    send({ url: 'http://localhost/api/users/' });
+    expect(request().opened?.url).toBe('http://localhost/api/users/');
+
+    send({ url: '/' });
+    expect(request().opened?.url).toBe('/');
+
+    send({ url: 'http://localhost/api/?page=2' });
+    expect(request().opened?.url).toBe('http://localhost/api/?page=2');
   });
 
   it('throws when the settings are not an object', () => {
@@ -162,23 +171,57 @@ describe('data', () => {
     expect(request().sendCalls).toEqual(['b=2']);
   });
 
-  // Original behavior, all three. They are in the quirks backlog in MIGRATION.md.
   it('sends an empty string when there is no data', () => {
     send({ method: 'POST' });
 
     expect(request().sendCalls).toEqual(['']);
   });
 
-  it('drops a string, although the docs once said strings were allowed', () => {
-    send({ method: 'POST', data: 'a=1' as unknown as object });
+  it('sends a query string as it is, as the body', () => {
+    send({ method: 'POST', data: 'a=1&b=two' });
+
+    expect(request().sendCalls).toEqual(['a=1&b=two']);
+  });
+
+  it('ignores data that is neither an object nor a string', () => {
+    send({ method: 'POST', data: 5 as unknown as object });
 
     expect(request().sendCalls).toEqual([null]);
   });
 
-  it('never adds data to the url of a GET', () => {
-    send({ data: { a: 1 } });
+  // A GET has no body: the data went nowhere. It is in the URL now.
+  it('adds the data of a GET to the url, URL-encoded', () => {
+    send({ data: { q: 'cats and dogs', page: 2 } });
 
+    expect(request().opened?.url).toBe('http://localhost/api?q=cats%20and%20dogs&page=2');
+    expect(request().sendCalls).toEqual([null]);
+  });
+
+  it('continues a query string the url already has, and takes a query string as data', () => {
+    send({ url: 'http://localhost/api?x=1', data: { a: 2 } });
+    expect(request().opened?.url).toBe('http://localhost/api?x=1&a=2');
+
+    send({ data: 'a=1&b=2' });
+    expect(request().opened?.url).toBe('http://localhost/api?a=1&b=2');
+  });
+
+  it('adds nothing to the url of a GET with no data, or with empty data', () => {
+    send();
     expect(request().opened?.url).toBe('http://localhost/api');
+
+    send({ data: {} });
+    expect(request().opened?.url).toBe('http://localhost/api');
+
+    send({ data: '' });
+    expect(request().opened?.url).toBe('http://localhost/api');
+  });
+
+  it('does not put the data of POST, PUT or DELETE in the url', () => {
+    (['POST', 'PUT', 'DELETE'] as const).forEach((method) => {
+      send({ method, data: { a: 1 } });
+
+      expect(request().opened?.url).toBe('http://localhost/api');
+    });
   });
 });
 
@@ -186,14 +229,40 @@ describe('headers', () => {
   it('sets each header', () => {
     send({ headers: { Accept: 'application/json', 'X-Test': '1' } });
 
-    expect(request().headers).toEqual({ Accept: 'application/json', 'X-Test': '1' });
+    expect(request().headers).toMatchObject({ Accept: 'application/json', 'X-Test': '1' });
   });
 
-  // Original behavior: the merge is shallow, so headers replaces the default.
-  it('replaces the default Content-type instead of adding to it', () => {
+  // The merge was shallow, so giving any header removed the default one.
+  it('adds the headers to the default Content-type', () => {
     send({ headers: { Accept: 'application/json' } });
 
-    expect(request().headers['Content-type']).toBeUndefined();
+    expect(request().headers).toEqual({
+      Accept: 'application/json',
+      'Content-type': 'application/x-www-form-urlencoded'
+    });
+  });
+
+  it('lets a header replace the default of the same name, whatever the case', () => {
+    send({ headers: { 'content-type': 'application/json' } });
+    expect(request().headers).toEqual({ 'content-type': 'application/json' });
+
+    send({ headers: { 'CONTENT-TYPE': 'text/plain', Accept: 'x' } });
+    expect(request().headers).toEqual({ 'CONTENT-TYPE': 'text/plain', Accept: 'x' });
+
+    send({ headers: { 'Content-type': 'text/plain' } });
+    expect(request().headers).toEqual({ 'Content-type': 'text/plain' });
+  });
+
+  it('uses the default when the headers are not an object, and does not change the default for the next request', () => {
+    send({ headers: null as unknown as Record<string, string> });
+    expect(request().headers).toEqual({ 'Content-type': 'application/x-www-form-urlencoded' });
+
+    send({ headers: 'Accept' as unknown as Record<string, string> });
+    expect(request().headers).toEqual({ 'Content-type': 'application/x-www-form-urlencoded' });
+
+    send({ headers: { 'X-One': '1' } });
+    send();
+    expect(request().headers).toEqual({ 'Content-type': 'application/x-www-form-urlencoded' });
   });
 });
 

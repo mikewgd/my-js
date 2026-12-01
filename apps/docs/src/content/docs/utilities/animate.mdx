@@ -53,8 +53,7 @@ animation.to({ opacity: 0 }, { duration: 1000, easing: 'quad' });
   after one `delay()` leave the second waiting until another `delay()` comes.
 - Only px values, and `opacity`, can be animated. A number is the target, and a trailing `px` is accepted.
   Anything that is not a number, such as `auto`, is left alone.
-- Property names are CSS names **with hyphens**: `'margin-left'`. A camelCase name such as `marginLeft` is
-  ignored.
+- Property names can be CSS names with hyphens (`'margin-left'`) or in camelCase (`marginLeft`).
 - A negative number counts as relative: `-10` means "10 less than now", not "to -10".
 - Animations on the same instance can overlap, and each has its own callback.
 - A target given as a number or a plain string is eased from the value the property has on each frame, so the
@@ -68,7 +67,7 @@ A checklist. An unticked item is **not built**, and not promised: it says what i
 - [ ] **A real sequence.** Every `delay()` is counted from the moment you call it, and lets exactly one waiting `to()` through, so a delay at the end of a chain does nothing. A sequence would start each step when the one before it has ended.
 - [ ] **Stopping.** An animation, or the queue of delays, cannot be cancelled.
 - [ ] **More properties.** Only `px` values and `opacity` work. Unitless properties (`z-index`) and other units (`%`, `em`) cannot be animated.
-- [ ] **camelCase names.** `marginLeft` is ignored; the name has to be `margin-left`.
+- [x] **camelCase names.** `marginLeft` was ignored, and the name had to be `margin-left`. Both work now.
 - [ ] **Negative targets.** `-10` means "10 less than now", so "to -10" cannot be written.
 - [ ] **Easing the whole move.** A target that is not relative is eased from the value read on every frame, so the easing is applied to the distance that is left. A relative target follows the curve exactly.
 - [ ] **Reduced motion.** `prefers-reduced-motion` is not honored.

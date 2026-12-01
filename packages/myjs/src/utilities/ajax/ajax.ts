@@ -11,7 +11,7 @@ export type AjaxCallback = (xhr: XMLHttpRequest) => void;
 
 /** Settings for {@link Ajax}. Only `url` is required. */
 export interface AjaxOptions {
-  /** Request URL. A URL that ends in `/` is rejected. */
+  /** Request URL. */
   url: string;
 
   /**
@@ -22,8 +22,8 @@ export interface AjaxOptions {
   method?: AjaxMethod | Lowercase<AjaxMethod>;
 
   /**
-   * Headers to add to the request, with `xhr.setRequestHeader(name, value)`.
-   * Giving this replaces the default; it is not merged with it.
+   * Headers to add to the request, with `xhr.setRequestHeader(name, value)`. They are added to the default
+   * ones, and a header with the same name (the case does not matter) replaces the default.
    *
    * @defaultValue `{ 'Content-type': 'application/x-www-form-urlencoded' }`
    */
@@ -49,15 +49,15 @@ export interface AjaxOptions {
   cors?: boolean;
 
   /**
-   * Data to send, as an object of names and values. It is URL-encoded
-   * (see {@link urlParams}).
+   * Data to send: an object of names and values, which is URL-encoded (see {@link urlParams}), or a query
+   * string that is already encoded (`'a=1&b=2'`, without the `?`).
    *
-   * Sent as the body, so it only reaches the server for `POST`, `PUT` and `DELETE`,
-   * and as query parameters for `JSONP`. For `GET` it is ignored.
+   * It is sent as the body for `POST`, `PUT` and `DELETE`, and added to the URL as query parameters for `GET`
+   * and `JSONP`.
    *
    * @defaultValue `null`
    */
-  data?: object | null;
+  data?: object | string | null;
 
   /**
    * `JSONP` only: the name of the global function the response calls.
@@ -79,7 +79,7 @@ interface ResolvedOptions {
   headers: Record<string, string>;
   responseType: XMLHttpRequestResponseType;
   cors: boolean;
-  /** The URL-encoded `data`. `null` when `data` was not an object. */
+  /** The URL-encoded `data`. `null` when `data` was not an object or a string. */
   data: string | null;
   jsonpCallback: string;
   success: AjaxCallback;
@@ -94,7 +94,7 @@ const DEFAULTS = {
   } as Record<string, string>,
   responseType: 'text' as XMLHttpRequestResponseType,
   cors: false,
-  data: null as object | null,
+  data: null as object | string | null,
   jsonpCallback: '',
   success: (() => {}) as AjaxCallback,
   error: (() => {}) as AjaxCallback
@@ -103,6 +103,34 @@ const DEFAULTS = {
 /** Adds a query string to a URL, starting it with `?` or continuing it with `&`. */
 function appendQuery(url: string, query: string): string {
   return url + (url.indexOf('?') === -1 ? '?' : '&') + query;
+}
+
+/**
+ * The default headers with the ones that were given added. A given header replaces the default of the same name,
+ * whatever the case: `setRequestHeader` joins two values for one name, which is not what was asked for.
+ */
+function mergeHeaders(defaults: Record<string, string>, given: unknown): Record<string, string> {
+  const headers: Record<string, string> = {};
+  const names: Record<string, boolean> = {};
+
+  if (typeof given === 'object' && given !== null) {
+    const own = given as Record<string, string>;
+
+    for (const name in own) {
+      if (Object.prototype.hasOwnProperty.call(own, name)) {
+        headers[name] = own[name];
+        names[name.toLowerCase()] = true;
+      }
+    }
+  }
+
+  for (const name in defaults) {
+    if (Object.prototype.hasOwnProperty.call(defaults, name) && !names[name.toLowerCase()]) {
+      headers[name] = defaults[name];
+    }
+  }
+
+  return headers;
 }
 
 /**
@@ -178,7 +206,7 @@ export class Ajax {
    * Checks the settings and sends the request.
    *
    * @param settings - The options. `url` is required.
-   * @throws If the page is not served over http(s), the URL is missing or ends in `/`,
+   * @throws If the page is not served over http(s), the URL is missing or empty,
    * or `cors` is set in a browser that cannot do it.
    */
   constructor(settings: AjaxOptions) {
@@ -199,8 +227,8 @@ export class Ajax {
       throw new Error('Must be hosted on a server.');
     }
 
-    // A missing url is rejected, as are '' and URLs that end in '/'.
-    if (typeof merged.url !== 'string' || !/[^/]+$/.test(merged.url)) {
+    // A url that is missing, not a string, or empty is rejected. (`/` and `https://host/api/` are fine.)
+    if (typeof merged.url !== 'string' || merged.url.trim() === '') {
       throw new Error('Not a valid URL.');
     }
 
@@ -210,11 +238,11 @@ export class Ajax {
     return {
       method: /^GET$|^POST$|^JSONP$|^PUT$|^DELETE$/.test(method) ? method : DEFAULTS.method,
       url: merged.url,
-      headers: merged.headers,
+      headers: mergeHeaders(DEFAULTS.headers, merged.headers),
       responseType: isUndef(merged.responseType, true) ? DEFAULTS.responseType : merged.responseType,
       cors: isBool(cors) ? cors : DEFAULTS.cors,
-      // `typeof null` is 'object', so no data gives '' here. A string is dropped.
-      data: typeof merged.data === 'object' ? urlParams(merged.data || {}) : null,
+      // `typeof null` is 'object', so no data gives ''. A string is used as it is.
+      data: typeof merged.data === 'string' || typeof merged.data === 'object' ? urlParams(merged.data || {}) : null,
       jsonpCallback: merged.jsonpCallback,
       success: merged.success,
       error: merged.error
@@ -264,7 +292,10 @@ export class Ajax {
       xhr.withCredentials = true;
     }
 
-    xhr.open(options.method, options.url);
+    // A GET has no body, so its data goes in the URL.
+    const isGet = options.method === 'GET';
+
+    xhr.open(options.method, isGet && options.data ? appendQuery(options.url, options.data) : options.url);
     xhr.responseType = options.responseType;
 
     for (const header in options.headers) {
@@ -273,7 +304,7 @@ export class Ajax {
       }
     }
 
-    xhr.send(options.data);
+    xhr.send(isGet ? null : options.data);
 
     return xhr;
   }

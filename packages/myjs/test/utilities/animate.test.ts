@@ -182,15 +182,47 @@ describe('animating', () => {
     expect(el.style.marginLeft).toBe('40px');
   });
 
-  // Original behavior: the current value is read with getPropertyValue, which only knows the
-  // hyphenated name, so a camelCase property reads as NaN and is left alone.
-  it('ignores a camelCase property name (original behavior)', () => {
-    const el = box();
+  // The current value is read with getPropertyValue, which only knows the hyphenated name, so a camelCase
+  // property read as NaN and nothing happened.
+  it('takes camelCase property names too, and they mean the same', () => {
+    const hyphens = box();
+    const camel = hyphens.cloneNode() as HTMLElement;
 
-    new Animate(el).to({ marginLeft: 40 });
+    const setProperty = vi.spyOn(camel.style, 'setProperty');
+
+    document.body.appendChild(camel);
+    new Animate(hyphens).to({ 'margin-left': 40 });
+    new Animate(camel).to({ marginLeft: 40 });
     tick(300);
 
-    expect(el.style.marginLeft).toBe('0px');
+    expect(camel.style.marginLeft).toBe('40px');
+    expect(camel.style.marginLeft).toBe(hyphens.style.marginLeft);
+    // The name is written as the CSS name, in lower case with a hyphen, not as it was given.
+    expect(setProperty.mock.calls.every((call) => call[0] === 'margin-left')).toBe(true);
+    expect(setProperty).toHaveBeenCalled();
+  });
+
+  it('takes camelCase names for relative targets, and several properties at once', () => {
+    const el = box('width:10px;margin-left:20px;padding-top:5px;opacity:1');
+
+    new Animate(el).to({ marginLeft: '+10', paddingTop: 15, opacity: 0.5, width: 30 });
+    tick(300);
+
+    expect([el.style.marginLeft, el.style.paddingTop, el.style.opacity, el.style.width]).toEqual([
+      '30px',
+      '15px',
+      '0.5',
+      '30px'
+    ]);
+  });
+
+  it('treats the two spellings of one property as one, the last one winning', () => {
+    const el = box();
+
+    new Animate(el).to({ 'margin-left': 10, marginLeft: 40 });
+    tick(300);
+
+    expect(el.style.marginLeft).toBe('40px');
   });
 
   // Original behavior: it wrote `NaNpx`, which the browser ignores. Now nothing is written, which

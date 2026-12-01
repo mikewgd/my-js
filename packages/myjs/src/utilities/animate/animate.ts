@@ -29,8 +29,8 @@ export interface AnimateOptions {
 }
 
 /**
- * The CSS properties to animate, and where to take them. The keys are CSS property names
- * **with hyphens**: `'margin-left'`, not `marginLeft`.
+ * The CSS properties to animate, and where to take them. The keys are CSS property names, with hyphens
+ * (`'margin-left'`) or in camelCase (`marginLeft`): both mean the same.
  *
  * - A number (or a numeric string, with or without `px`) is the target. It is in pixels,
  *   except for `opacity`, which is a plain number.
@@ -101,6 +101,11 @@ function resolveOptions(base: ResolvedOptions, settings?: AnimateOptions): Resol
     duration: isNum(merged.duration) ? Number(merged.duration) : base.duration,
     easing: easing
   };
+}
+
+/** `marginLeft` as `margin-left`: the CSS name, which reading and setting a style by name need. */
+function hyphenate(name: string): string {
+  return name.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase());
 }
 
 /** The current value of a CSS property in px, or `NaN` if it is not a number (`auto`, ...). */
@@ -234,10 +239,12 @@ export class Animate {
     const targets: AnimateProps = {};
     const initial: Record<string, number> = {};
 
-    for (const name in props) {
-      if (Object.prototype.hasOwnProperty.call(props, name)) {
+    for (const key in props) {
+      if (Object.prototype.hasOwnProperty.call(props, key)) {
+        const name = hyphenate(key);
+
         names.push(name);
-        targets[name] = props[name];
+        targets[name] = props[key];
         initial[name] = readPx(element, name);
       }
     }

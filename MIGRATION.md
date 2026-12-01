@@ -298,9 +298,11 @@ Found while reading the legacy code or porting Modal. **Kept as-is on purpose** 
 
 - `init()` calls `destroy()` first, so `modal.destroyed` fires on every `init()` (pinned by a test).
 - `destroy()` while a modal is open leaves `js-modal-opened` on `<html>`.
-- Clicking a child element of a `data-modal` link (a `<span>` inside the `<a>`) reads `rel` from the
-  child, finds none, and `show('')` throws on the invalid selector `#` (verified against the built
-  bundle in jsdom). `e.currentTarget` is the fix.
+- Clicking a child element of a `data-modal` link (a `<span>` inside the `<a>`) read `rel` from the
+  child, found none, and `show('')` threw on the invalid selector `#` (verified against the built
+  bundle in jsdom). The close button had the same fault: a click on an icon inside a `.modal-close` element did not
+  close the modal. The link is read from `e.currentTarget` now, and a click anywhere inside a `.modal-close` element
+  closes the modal. **(fixed 2026-11-30)**
 - The overlay was `position: absolute; top: 0; height: 100%`, anchored to the top of the page. Verified
   in Chrome: with the page scrolled 450px it covered only the top 350px of an 800px window, and clicks
   below it did not close the modal. Now `position: fixed`. **(fixed)**
@@ -319,13 +321,16 @@ Found while reading the legacy code or porting Modal. **Kept as-is on purpose** 
 
 - The request is sent from the constructor, so there is no way to make an `Ajax` without sending it. Kept:
   existing pages call `new ML.Ajax({...})` and nothing else.
-- `GET` ignores `data`. It is sent as the body, which XHR drops for `GET`, and is never added to the URL.
-  Pinned by a test.
-- A string `data` is discarded (`typeof data !== 'object'`), although the old docs said `Object|String`.
-  Pinned; `data` is typed as `object`. Fixing this and `GET` together is the obvious next step.
+- `GET` ignored `data`. It was sent as the body, which XHR drops for `GET`, and never added to the URL. Since
+  2026-11-30 it is added to the URL (`?` or `&`). **(fixed)**
+- A string `data` was discarded (`typeof data !== 'object'`), although the old docs said `Object|String`. It is used as
+  it is now (the encoded query string, without the `?`), and `data` is typed `object | string`. **(fixed)**
 - `POST` with no `data` sends `''`, not `null` (`typeof null` is `'object'`).
-- `headers` replaces the default `Content-type` instead of merging with it (`extend` is shallow).
-- A URL that ends in `/` throws "Not a valid URL." (the check is `/[^/]+$/`).
+- `headers` replaced the default `Content-type` instead of merging with it (`extend` is shallow), so any header
+  removed it. They are added to it now, and a header with the same name, whatever the case, replaces it (two values
+  for one name would be joined by `setRequestHeader`). **(fixed)**
+- A URL that ended in `/` threw "Not a valid URL." (the check was `/[^/]+$/`), so `/api/users/` and `/` were
+  rejected. Any URL that is not empty is accepted now. **(fixed)**
 - A missing `url` now throws "Not a valid URL.". The original defaulted it to `null`, which passed the check
   (`/[^/]+$/.test(null)` tests the text "null") and requested the relative URL `null`. **(changed)**
 - An unknown method silently becomes `GET`.
@@ -393,8 +398,9 @@ Found while reading the legacy code or porting Modal. **Kept as-is on purpose** 
   mean "to -10". Kept.
 - Only px values and `opacity` work. Every other property is written as `<n>px`, so unitless ones such as
   `z-index` cannot be animated (from reading the code). Kept.
-- Property names need hyphens. The current value is read with `getPropertyValue`, which only knows the
-  hyphenated name, so `marginLeft` reads as NaN and nothing happens. Kept.
+- Property names needed hyphens. The current value is read with `getPropertyValue`, which only knows the
+  hyphenated name, so `marginLeft` read as NaN and nothing happened. A camelCase name is turned into the hyphenated one
+  now, and the two spellings of one property are one property. **(fixed)**
 - A property whose current value or target is not a number (`auto`, a typo) is skipped. The original wrote
   `NaNpx`, which the browser ignores, so the result is the same.
 - A target like `'100px'` did nothing in the original (the subtraction gave NaN); it is now accepted.
@@ -479,9 +485,10 @@ Found while reading the legacy code or porting Modal. **Kept as-is on purpose** 
 - The documented `tooltips.show('unique-id1', {...})` threw, because `show` needs the link the tooltip is
   placed next to, not an id; and `show(link)` without options threw `Parameters must be objects.`. The docs
   now say the link, and the options are optional. **(changed)**
-- Hovering an element **inside** the link (an icon) throws, because the `rel` and `data-tooltip` are read from
-  the element under the mouse. Kept, like the same quirk in Modal (`e.currentTarget` is the fix for both). The
-  error is now "Element can't be found." instead of a `TypeError` about `null.split`.
+- Hovering an element **inside** the link (an icon) threw, because the `rel` and `data-tooltip` were read from
+  the element under the mouse. They are read from the link now (`e.currentTarget`), and moving the mouse between
+  the parts of one link neither closes nor reopens the tooltip (`relatedTarget`). **(fixed)** Modal had the same
+  quirk, fixed too.
 - Moving the mouse to another link while a delayed hide is waiting cancels the hide, so both tooltips stay
   open until the mouse leaves the second one, which closes every tooltip. Kept.
 - `destroy()` now cancels a delayed hide that is waiting (the timer leaked), keeps the settings of the

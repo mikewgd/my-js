@@ -37,6 +37,7 @@ function writePage(dist) {
       .tooltip p { margin: 0 }
     </style></head><body>
     ${links}
+    <a id="withicon" href="#" rel="t1" data-tooltip="" style="position:absolute;left:300px;top:500px">some words <i id="icon" style="display:inline-block;width:24px;height:16px;background:#ccc"></i></a>
     <div class="tooltip" id="t1"><div class="tooltip-content"><p>Hello, I am a tooltip with some text.</p></div></div>
     <script src="${js}"></script>
     <script>window.tooltips = new ML.Tooltip(); window.tooltips.init();</script>
@@ -198,6 +199,37 @@ export async function run(browser, t) {
       'moving the real mouse over the link opens the tooltip, and away from it closes it',
       opened === true && closed === true,
       `opened ${opened}, closed ${closed}`
+    );
+
+    // An icon inside the link: the `rel` and `data-tooltip` are read from the link, and moving between the parts of the
+    // link does not close the tooltip and open it again. (It used to throw, because the icon has neither.)
+    await load();
+    const spots = JSON.parse(
+      await browser.evaluate(
+        `(function () { var i = document.getElementById('icon').getBoundingClientRect(), a = document.getElementById('withicon').getBoundingClientRect(); return JSON.stringify({ iconX: i.left + i.width / 2, iconY: i.top + i.height / 2, textX: a.left + 4, textY: a.top + a.height / 2 }); })()`
+      )
+    );
+    const state = async () =>
+      JSON.parse(
+        await browser.evaluate(
+          `JSON.stringify({ active: document.getElementById('t1').classList.contains('active'), opened: window.__opened })`
+        )
+      );
+
+    await browser.mouseMove(spots.iconX, spots.iconY);
+    await sleep(150);
+    const onIcon = await state();
+    await browser.mouseMove(spots.textX, spots.textY);
+    await sleep(150);
+    const onText = await state();
+    await browser.mouseMove(5, 650);
+    await sleep(150);
+    const away = await state();
+
+    t.check(
+      'the real mouse over an icon inside the link opens the tooltip once, keeps it open over the rest of the link, and closes it away from it',
+      onIcon.active && onIcon.opened === 1 && onText.active && onText.opened === 1 && !away.active,
+      JSON.stringify({ onIcon, onText, away })
     );
 
     // Tooltips made from a title: the original gave 30 of them 2 ids, because it used the time in ms.

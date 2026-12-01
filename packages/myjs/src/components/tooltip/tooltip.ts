@@ -2,7 +2,6 @@ import {
   $q,
   $qAll,
   addClass,
-  clicked,
   create,
   customEventTrigger,
   data,
@@ -93,6 +92,11 @@ const ALIGNS: TooltipAlign[] = ['left', 'right', 'top', 'bottom'];
 const ALIGNMENT_CLASSES = ['tooltip-left-align', 'tooltip-right-align', 'tooltip-top-align', 'tooltip-bottom-align'];
 
 let dynamicCount = 0;
+
+/** Whether `node` is `parent`, or something inside it. A `null` node (the mouse left the window) is not. */
+function isInside(parent: Element, node: EventTarget | null): boolean {
+  return node !== null && parent.contains(node as Node);
+}
 
 /** Whether `value` is one of the four alignments. */
 function isAlign(value: string): value is TooltipAlign {
@@ -458,10 +462,16 @@ export class Tooltip {
   // Handlers are arrow-function properties so each one is a single stable
   // function reference. removeEvt() needs the exact function passed to evt().
 
-  /** The mouse is over a trigger: opens its tooltip. */
+  /** The mouse is over a trigger, or over something inside it: opens its tooltip. */
   private handleMouseOver = (e: Event): void => {
-    const trigger = clicked(e) as HTMLAnchorElement;
+    // The trigger the listener is on, not the element under the mouse, which can be an icon inside it.
+    const trigger = e.currentTarget as HTMLAnchorElement;
     const attr = data(trigger, 'tooltip');
+
+    // From one part of the trigger to another is not a new visit.
+    if (isInside(trigger, (e as MouseEvent).relatedTarget)) {
+      return;
+    }
 
     this.clearDelay();
     this.open(trigger, parObj(attr === null ? '' : attr));
@@ -469,7 +479,13 @@ export class Tooltip {
 
   /** The mouse left a trigger: closes the tooltips, after the delay if the tooltip has one. */
   private handleMouseOut = (e: Event): void => {
-    const trigger = clicked(e) as HTMLAnchorElement;
+    const trigger = e.currentTarget as HTMLAnchorElement;
+
+    // Moving to another part of the trigger is not leaving it.
+    if (isInside(trigger, (e as MouseEvent).relatedTarget)) {
+      return;
+    }
+
     const options = this.optionsOf($q('#' + trigger.rel));
 
     if (options.delay) {

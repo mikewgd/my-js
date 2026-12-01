@@ -49,7 +49,8 @@ document.addEventListener('modal.opened', function (event) {
 - The overlay and modal use `z-index` 1 and 2. A site header with a higher `z-index` (this site's is 10)
   is drawn above the overlay and isn't dimmed.
 - Resizing the window can throw the centering of the modal off.
-- Clicking the overlay (the dark area behind the modal) closes the modal.
+- Clicking the overlay (the dark area behind the modal), a `.modal-close` element, or anything inside one, closes the
+  modal. The link that opens a modal can have other elements inside it, such as an icon: a click on them opens it.
 
 ## Enhancements
 

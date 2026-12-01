@@ -155,7 +155,58 @@ describe('data-modal links', () => {
   });
 });
 
+// The `rel` and `data-modal` are read from the link, not from the element that was clicked, which can be an
+// icon inside it. Clicking the icon used to throw "Invalid selector": the icon has no `rel`.
+describe('a click on something inside the link', () => {
+  const ICON = '<a href="#" id="open-icon" rel="m1" data-modal="width:333"><span id="icon">&#9733;</span> Open</a>';
+
+  beforeEach(() => {
+    document.body.insertAdjacentHTML('afterbegin', ICON);
+  });
+
+  it('opens the modal of the link, with the width of the link', () => {
+    modals.init();
+    $('#icon').click();
+
+    expect($('#m1').classList.contains('active')).toBe(true);
+    expect($('#m1').style.maxWidth).toBe('333px');
+  });
+
+  it('does not follow the link', () => {
+    modals.init();
+
+    const e = new MouseEvent('click', { bubbles: true, cancelable: true });
+    $('#icon').dispatchEvent(e);
+
+    expect(e.defaultPrevented).toBe(true);
+  });
+
+  it('still opens it when the link itself is clicked', () => {
+    modals.init();
+    $('#open-icon').click();
+
+    expect($('#m1').classList.contains('active')).toBe(true);
+  });
+});
+
 describe('closing', () => {
+  it('closes when something inside the close link is clicked', () => {
+    $('#m1 .modal-close').innerHTML = '<span id="x">&times;</span> Close';
+    modals.init();
+    modals.show('m1');
+    $('#x').click();
+
+    expect($('#m1').classList.contains('active')).toBe(false);
+  });
+
+  it('does not close for a click on an element that only sits next to the close link', () => {
+    modals.init();
+    modals.show('m1');
+    $('#m1 .modal-header').click();
+
+    expect($('#m1').classList.contains('active')).toBe(true);
+  });
+
   it('closes when the close link is clicked', () => {
     modals.init();
     modals.show('m1');

@@ -124,6 +124,19 @@ const scenarios = {
     check(results[0][1] === 1 && results[0][2] === xhr, 'ajax: success was not called with only the xhr');
     check(xhr.listenerCount() === 0, 'ajax: the readystatechange listener was left on the request');
 
+    // Data of a GET is in the URL, headers are added to the default one, and a URL may end in a slash.
+    new ML.Ajax({ url: 'http://localhost/api/', data: { q: 'a b' }, headers: { Accept: 'x' } });
+    const getRequest = requests[requests.length - 1];
+    check(
+      getRequest.opened[1] === 'http://localhost/api/?q=a%20b',
+      `ajax: the data of a GET was not added to the url: ${getRequest.opened[1]}`
+    );
+    check(
+      getRequest.headers.Accept === 'x' && getRequest.headers['Content-type'] === 'application/x-www-form-urlencoded',
+      'ajax: the headers were not added to the default one'
+    );
+    requests.pop();
+
     new ML.Ajax({ url: 'http://localhost/api', error: (xhr2) => results.push(['error', 1, xhr2]) });
     requests[1].finish(500);
     check(results.length === 2 && results[1][0] === 'error', 'ajax: error was not called for status 500');
@@ -175,6 +188,15 @@ const scenarios = {
       `animate: overlapping relative animations ended at ${box.style.width} / ${box.style.height}`
     );
     check(done.slice(2).sort().join() === 'c,d', `animate: overlapping animations lost a callback: [${done}]`);
+
+    // A camelCase property name means the same as the hyphenated one.
+    box.style.marginLeft = '0px';
+    animation.to({ marginLeft: 30 });
+    await sleep(200);
+    check(
+      box.style.marginLeft === '30px',
+      `animate: a camelCase property name did not animate: ${box.style.marginLeft}`
+    );
   },
 
   // The bundle converts the page when the DOM is ready, and `ML.Dropdown` is a function that converts
@@ -276,6 +298,14 @@ const scenarios = {
 
     a.dispatchEvent(event('mouseout'));
     check(!t1.classList.contains('active'), 'tooltip: leaving the link did not close the tooltip');
+
+    // Something inside the link opens the tooltip of the link.
+    a.innerHTML = 'A <span id="inner">icon</span>';
+    const inner = document.getElementById('inner');
+    inner.dispatchEvent(event('mouseover'));
+    check(t1.classList.contains('active'), 'tooltip: hovering an element inside the link did not open the tooltip');
+    inner.dispatchEvent(event('mouseout'));
+    check(!t1.classList.contains('active'), 'tooltip: leaving an element inside the link did not close the tooltip');
 
     b.dispatchEvent(event('mouseover'));
     check(
@@ -458,6 +488,21 @@ const scenarios = {
 
     document.querySelector('.modal-close').click();
     check(!modal.classList.contains('active'), 'modal: close link did not close the modal');
+
+    // Something inside the link that opens the modal, and inside the close link, works like the link.
+    document.getElementById('open').innerHTML = '<span id="icon">*</span> open';
+    document.getElementById('icon').click();
+    check(
+      modal.classList.contains('active'),
+      'modal: a click on an element inside the data-modal link did not open the modal'
+    );
+
+    document.querySelector('.modal-close').innerHTML = '<span id="x">&times;</span>';
+    document.getElementById('x').click();
+    check(
+      !modal.classList.contains('active'),
+      'modal: a click on an element inside the close link did not close the modal'
+    );
 
     modals.destroy();
     check(document.querySelector('.modal-overlay') === null, 'modal: destroy() left the overlay behind');

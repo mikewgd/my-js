@@ -11,8 +11,12 @@ const instances: Tooltip[] = [];
 const saved: Array<[string, PropertyDescriptor | undefined]> = [];
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => document.querySelector(selector) as T;
-const over = (el: Element) => el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
-const out = (el: Element) => el.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+/** The mouse comes over an element, from another one (or from outside the window). */
+const over = (el: Element, from: Element | null = null) =>
+  el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: from }));
+/** The mouse leaves an element, for another one (or for outside the window). */
+const out = (el: Element, to: Element | null = null) =>
+  el.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: to }));
 /** The class names of an element, sorted: their order does not matter. */
 const classes = (el: HTMLElement): string[] => Array.from(el.classList).sort();
 
@@ -89,22 +93,6 @@ function record(name: string): TooltipEventDetail[] {
 }
 
 const listeners: Array<[string, EventListener]> = [];
-
-/** Runs `fn`, and returns the messages of the errors that reached the page (listener errors do not reach `fn`). */
-function uncaught(fn: () => void): string[] {
-  const messages: string[] = [];
-  const handler = (e: ErrorEvent) => {
-    messages.push(e.message);
-    e.preventDefault();
-    e.stopImmediatePropagation();
-  };
-
-  window.addEventListener('error', handler, true);
-  fn();
-  window.removeEventListener('error', handler, true);
-
-  return messages;
-}
 
 beforeEach(() => {
   const original = window.getComputedStyle.bind(window);
@@ -679,17 +667,81 @@ describe('destroy', () => {
   });
 });
 
-// Original behavior. They are in the quirks backlog in MIGRATION.md.
+// The `rel` and `data-tooltip` are read from the trigger, not from the element under the mouse, which can be
+// an icon inside it. The icon used to throw, because it has neither.
 describe('the element under the mouse', () => {
-  it('throws when the mouse is over a child of the element, which has no rel (original behavior)', () => {
-    start(
-      '<a id="a" href="#" rel="t1" data-tooltip=""><span id="s">icon</span></a><div class="tooltip" id="t1"></div>'
-    );
+  const ICON =
+    '<a id="a" href="#" rel="t1" data-tooltip="width:222:align:top">text <span id="s">icon</span></a>' +
+    '<p id="away">away</p><div class="tooltip" id="t1"></div>';
 
-    const messages = uncaught(() => over($('#s')));
+  it('opens the tooltip of the link when the mouse is over something inside it, with the options of the link', () => {
+    start(ICON);
+    layout();
+    const opened = record('tooltip.opened');
 
-    expect(messages).toHaveLength(1);
-    expect(messages[0]).toContain("Element can't be found.");
+    over($('#s'), $('#away'));
+
+    expect($('#t1').classList.contains('active')).toBe(true);
+    expect(opened).toHaveLength(1);
+    expect(opened[0].options).toMatchObject({ width: 222, align: 'top' });
+  });
+
+  it('closes it when the mouse leaves that element for somewhere else', () => {
+    start(ICON);
+    layout();
+
+    over($('#s'), $('#away'));
+    out($('#s'), $('#away'));
+
+    expect($('#t1').classList.contains('active')).toBe(false);
+  });
+
+  it('keeps it open, and does not open it again, when the mouse moves between parts of the link', () => {
+    start(ICON);
+    layout();
+    const opened = record('tooltip.opened');
+    const closed = record('tooltip.closed');
+
+    over($('#a'), $('#away'));
+    out($('#a'), $('#s'));
+    over($('#s'), $('#a'));
+    out($('#s'), $('#a'));
+    over($('#a'), $('#s'));
+
+    expect($('#t1').classList.contains('active')).toBe(true);
+    expect(opened).toHaveLength(1);
+    expect(closed).toHaveLength(0);
+
+    out($('#a'), $('#away'));
+    expect(closed).toHaveLength(1);
+    expect($('#t1').classList.contains('active')).toBe(false);
+  });
+
+  it('closes it when the mouse leaves the window', () => {
+    start(ICON);
+    layout();
+
+    over($('#s'));
+    out($('#s'));
+
+    expect($('#t1').classList.contains('active')).toBe(false);
+  });
+
+  it('waits for the delay when the mouse leaves from inside the link, and not when it only moves inside it', () => {
+    vi.useFakeTimers();
+    start(ICON.replace('width:222', 'delay:true:delayTime:500:width:222'));
+    layout();
+
+    over($('#s'), $('#away'));
+    out($('#s'), $('#a'));
+    vi.advanceTimersByTime(1000);
+    expect($('#t1').classList.contains('active')).toBe(true);
+
+    out($('#s'), $('#away'));
+    vi.advanceTimersByTime(499);
+    expect($('#t1').classList.contains('active')).toBe(true);
+
+    vi.advanceTimersByTime(1);
     expect($('#t1').classList.contains('active')).toBe(false);
   });
 });

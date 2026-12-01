@@ -71,8 +71,8 @@ document.addEventListener('tooltip.opened', function (event) {
 - The tooltip is placed with coordinates on the page, so its markup should be directly in `<body>`, or inside
   elements that are not positioned. A tooltip made from a title is added to `<body>` for you.
 - The text of a title is shown as text, not as HTML.
-- Hovering an element **inside** the link, such as an icon, does not work: the `rel` and `data-tooltip` have to
-  be on the element the mouse is over.
+- The `rel` and `data-tooltip` are read from the link, so hovering an icon or other element inside the link opens
+  its tooltip too. Moving the mouse between the parts of one link does not close the tooltip and open it again.
 - Only the mouse opens a tooltip. It is not accessible by keyboard.
 - With `smart`, a tooltip that fits nowhere is left where you asked for it.
 - `smart` only looks at the **window**. It does not know about a fixed header or a side navigation: a tooltip in
@@ -87,7 +87,7 @@ A checklist. An unticked item is **not built**, and not promised: it says what i
 - [ ] **Touch.** A tap to open and close a tooltip.
 - [ ] **Keeping clear of fixed elements.** `smart` only looks at the window, so a tooltip can end up under a fixed header or a side navigation. An option naming what to avoid would let it try another side.
 - [ ] **Following the window.** A tooltip that is open (`delay` keeps it open) is not moved when the window is resized or the page is scrolled.
-- [ ] **Hovering inside the link.** Hovering an icon inside the link fails, because the `rel` is read from the element under the mouse. Reading it from the link itself (`currentTarget`) fixes it.
+- [x] **Hovering inside the link.** Hovering an icon inside the link failed, because the `rel` was read from the element under the mouse. It is read from the link now.
 - [ ] **Tall links.** A tooltip on the left or right is centered on a link about 16px high. Taller links are off.
 - [ ] **Content you can point at.** Letting the mouse move onto the tooltip without closing it.
 

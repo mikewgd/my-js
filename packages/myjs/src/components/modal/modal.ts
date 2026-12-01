@@ -13,6 +13,19 @@ import {
   removeEvt
 } from '../../core';
 
+/** `node`, or the nearest element above it, that has the class. `null` if none has. */
+function withClass(node: Element | null, className: string): Element | null {
+  while (node && node.nodeType === 1) {
+    if (hasClass(node, className)) {
+      return node;
+    }
+
+    node = node.parentNode as Element | null;
+  }
+
+  return null;
+}
+
 /** Options accepted by {@link Modal.show}. Only `width` is used. */
 export interface ModalShowOptions {
   /** Maximum width of the modal in pixels. */
@@ -182,11 +195,11 @@ export class Modal {
   // Handlers are arrow-function properties so each one is a single stable
   // function reference. removeEvt() needs the exact function passed to evt().
 
-  /** A click on the overlay or on a `.modal-close` element closes the modal. */
+  /** A click on the overlay, or on a `.modal-close` element or anything inside one, closes the modal. */
   private handleCloseClick = (e: Event): void => {
     const target = clicked(e);
 
-    if (hasClass(target, 'modal-close') || hasClass(target, 'modal-overlay')) {
+    if (hasClass(target, 'modal-overlay') || withClass(target, 'modal-close')) {
       e.preventDefault();
       this.hide();
     }
@@ -194,10 +207,11 @@ export class Modal {
 
   /** A link with `data-modal` was clicked: shows the modal its `rel` names. */
   private handleToggleClick = (e: Event): void => {
-    const target = clicked(e);
+    // The link the listener is on, not the element that was clicked, which can be an icon inside it.
+    const link = e.currentTarget as HTMLElement;
     e.preventDefault();
 
-    const options = parObj(data(target, 'modal') || '');
-    this.show(target.getAttribute('rel') || '', { width: options.width });
+    const options = parObj(data(link, 'modal') || '');
+    this.show(link.getAttribute('rel') || '', { width: options.width });
   };
 }

@@ -34,12 +34,13 @@ network or CORS blocked the request. Both receive the `XMLHttpRequest`, so read 
 
 ## Notes
 
-- `data` must be an object. It is URL-encoded and sent as the body, so it reaches the server for `POST`,
-  `PUT` and `DELETE`. For `GET` it is **ignored**, so put the values in the URL yourself. A string `data`
-  is ignored too.
-- `headers` **replaces** the default `Content-type: application/x-www-form-urlencoded`. It is not merged
-  with it, so add that header back if you still need it.
-- A `url` that ends in `/` is rejected with "Not a valid URL."
+- `data` is an object of names and values, which is URL-encoded, or a query string that is already encoded
+  (`'a=1&b=2'`, without the `?`). For `POST`, `PUT` and `DELETE` it is the body. For `GET` and `JSONP` it is added
+  to the URL, after a `?` or, if the URL has a query string already, after a `&`.
+- `headers` are added to the default `Content-type: application/x-www-form-urlencoded`. A header with the same
+  name (the case does not matter) replaces the default, so `headers: { 'Content-type': 'application/json' }` sends
+  that one only. Note that `data` is always sent URL-encoded.
+- A `url` can be any text that is not empty. `''`, and a value that is not text, are rejected with "Not a valid URL."
 - `cors: true` sets `xhr.withCredentials`, which sends cookies. The server must then answer with
   `Access-Control-Allow-Credentials: true` and a specific origin, not `*`. A request to a server that allows
   any origin needs no option at all.
@@ -51,9 +52,9 @@ network or CORS blocked the request. Both receive the `XMLHttpRequest`, so read 
 
 A checklist. An unticked item is **not built**, and not promised: it says what is missing today. A ticked item has been built.
 
-- [ ] **`data` with `GET`.** It is ignored for `GET`, and a string `data` is ignored for every method. Adding it to the URL, and accepting a string, is the obvious next step.
-- [ ] **Merging `headers`.** They replace the default `Content-type` instead of adding to it.
-- [ ] **URLs that end in `/`.** They are rejected as "Not a valid URL."
+- [x] **`data` with `GET`.** It was ignored for `GET`, and a string `data` was ignored for every method. For `GET` it is in the URL now, and a string is sent as it is.
+- [x] **Merging `headers`.** They replaced the default `Content-type`. They are added to it now, and one with the same name replaces it.
+- [x] **URLs that end in `/`.** They were rejected as "Not a valid URL." Any URL that is not empty is accepted now.
 - [ ] **A JSON body.** A setting that sends an object as JSON, with the header.
 - [ ] **A timeout.** There is none. (`ajax.xhr.abort()` can stop a request.)
 - [ ] **Sending later.** The constructor sends the request, so there is no way to make one and send it later.
