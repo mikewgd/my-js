@@ -5,11 +5,11 @@ TypeScript library (ES5 output, IE10+) and a Starlight docs site.
 
 This file is the record of the port (the decisions, and what changed from the old code) and the cutover checklist.
 
-- **Branch:** all of this lives on `rearchitect`. `master` is still the old Jekyll site and stays the
-  production deploy until this branch is merged.
-- **Old code:** kept in `legacy/` while it was ported, and deleted from this branch on 2026-11-30. It is in git: the tag
-  `legacy-reference` points at the last commit that has it (`git show legacy-reference:legacy/_source/js/raw/carousel.js`),
-  and `master` has it until this branch is merged.
+- **Branch:** all of this was done on `rearchitect`, and merged into `main`, the default branch, on 2026-12-01 (PR #15,
+  merge commit `6fec6c7`). Until then `main` held the old Jekyll site.
+- **Old code:** kept in `legacy/` while it was ported, and deleted on 2026-11-30. It is in git: the tag
+  `legacy-reference` (commit `9d8c8b3`) points at the last commit that has it
+  (`git show legacy-reference:legacy/_source/js/raw/carousel.js`), and so does the history of `main`.
 
 ## Where things stand
 
@@ -23,7 +23,7 @@ This file is the record of the port (the decisions, and what changed from the ol
   scenario against the built bundle, a docs page with a live demo, and a generated API page.
 - **Ajax**, **Breakpoints**, **Animate**, **Dropdown**, **Tooltip** and **Carousel** ported the same way. Ajax, Breakpoints
   and Animate have no SCSS (no styles). Quirks: see [Known quirks](#known-quirks-backlog). That is every component
-  that had code on `master`: 7 of 7.
+  that had code in the old site: 7 of 7.
 - Docs site (Starlight + TypeDoc) building, with the built library served to the demos.
 - **Components and utilities** (2026-11-30): a component has markup or CSS (Modal, Dropdown, Tooltip, Carousel); a
   utility is behavior only (Ajax, Animate, Breakpoints). Each has its own source folder, docs folder and sidebar
@@ -75,8 +75,9 @@ Run from the repo root.
 
 ## Decisions, and why
 
- 1. **Monorepo, same repo, branch.** One repo so demos always run the current code; a branch so `master`
-    keeps working. GitHub repo renames redirect, so a rename can happen at cutover.
+ 1. **Monorepo, same repo, branch.** One repo so demos always run the current code; a branch so `main`
+    kept working (it held the old site) until the rewrite was merged. GitHub repo renames redirect, so a rename can
+    happen at cutover.
  2. **TypeScript only checks types; Babel produces the ES5.** `target: ES5` was removed in TypeScript 7
     (`error TS5108`) and is deprecated in 6.0 (needs `ignoreDeprecations`). So `tsc` runs with
     `target: ES2015` and emits only `.d.ts` files, and Babel (`@babel/preset-env`, targets from
@@ -202,7 +203,7 @@ in four places), and `triggerEvent` (a plain event that bubbles, made with `crea
 
 ## Dropped: radios, checkboxes and the placeholder polyfill
 
-Decided 2026-11-30: nothing is ported. `input.js` and `radiocheck.js` were empty on `master`, and the old pages
+Decided 2026-11-30: nothing is ported. `input.js` and `radiocheck.js` were empty in the old site, and the old pages
 (custom radio buttons and checkboxes, placeholder polyfill) were CSS only ("No JS needed"). The only JavaScript is on the
 `ie67` branch, and it is IE6/7 code: it replaced each input with a `<span>` and the `checkbox.gif` and `radio.gif`
 sprites, because those browsers had no `:checked` or `:focus`. IE10 has both, so CSS does the job, and IE10 has the
@@ -612,7 +613,8 @@ All of this was measured on the original in Chrome, with the original's own CSS,
 
 ## Cutover checklist
 
-Do these when the branch is ready to replace `master`.
+These were for the day the branch replaced the old site on `main`. The merge was done on 2026-12-01; what is left
+is the cleanup that follows it.
 
 - [ ] Compare every demo against the live old site (https://myjs.mikewgd.com) side by side.
 
@@ -621,7 +623,8 @@ Do these when the branch is ready to replace `master`.
 
 - [x] Before the repo is public: the license is MIT (2026-12-01): `LICENSE`, and the `license` field of the package.
 
-- [ ] Make the GitHub repo public (Settings, General, Danger Zone). Then set its description and topics.
+- [ ] Make the GitHub repo public (Settings, General, Danger Zone). The description and topics are already set
+  (2026-12-01).
 
 - [x] Redirects in `netlify.toml` (old Jekyll URLs; each exists with and without `.html`). Done 2026-12-01: the pages
   below, and the old script files `assets/js/<name>.js` and `.min.js` (the old `select` is `dropdown`) to `/myjs/js/`. The
@@ -636,7 +639,7 @@ Do these when the branch is ready to replace `master`.
   | `/docs/ML.<X>.html` (`Breakpoints`, `Dropdown`, `Ajax`, `Modal`, `Animate`, `Tooltip`, `Carousel`) | `/api/classes/<x>/` |
   | `/docs/`, `/docs/index.html` | `/api/readme/` |
 
-- [ ] Netlify: confirm production branch is `master`; enable branch deploys for `rearchitect` to get a
+- [ ] Netlify: confirm production branch is `main`; enable branch deploys for `rearchitect` to get a
   preview URL first; the build command and publish dir come from `netlify.toml`.
 
 - [ ] Netlify: turn off Identity and Git Gateway (only the CMS used them). Dashboard setting.
@@ -649,11 +652,13 @@ Do these when the branch is ready to replace `master`.
 
 - [x] Delete `legacy/`. Done 2026-11-30, early: the tag `legacy-reference` keeps it.
 
-- [ ] Update the GitHub repo description. The old README linked to the `ie67` branch; the new one does not.
+- [x] Update the GitHub repo description. Done 2026-12-01 (with the topics). The old README linked to the `ie67` branch;
+  the new one does not.
 
 - [ ] Re-read `CLAUDE.md` and this file; remove what is finished.
 
-- [ ] Merge `rearchitect` into `master`.
+- [x] Merge `rearchitect` into `main`. Done 2026-12-01: PR #15, merge commit `6fec6c7` (a merge commit, not a
+  fast-forward, so every commit is kept).
 
 ## Later
 
