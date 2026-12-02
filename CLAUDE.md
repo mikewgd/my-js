@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## State of the repo
 
-This is the `rearchitect` branch: a monorepo rewrite of an older Jekyll + gulp site. **`master` is still
-the old live site.** The port of its seven scripts is finished. The old code was deleted from this branch
-(it is in git: the tag `legacy-reference` points at the last commit that has it, and `master` has it until the
-merge). `MIGRATION.md` is the record of the port: the decisions, the known-quirks backlog (what the old code did that
-was changed), and the cutover checklist; read it before changing the architecture.
+This is a monorepo rewrite of an older Jekyll + gulp site. The rewrite was done on the `rearchitect` branch and merged
+into `main`, the default branch, on 2026-12-01 (PR #15). The port of the old seven scripts is finished. The old code
+was deleted (it is in git: the history of `main` has it, and the tag `legacy-reference`, commit `9d8c8b3`, is the last
+commit that has it). `MIGRATION.md` is the record of the port: the decisions, the known-quirks backlog (what the old
+code did that was changed), and the cutover checklist; read it before changing the architecture.
 
 ## Commands (repo root; Node >= 22.23.4)
 
