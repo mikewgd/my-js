@@ -621,7 +621,8 @@ Do these when the branch is ready to replace `master`.
 
 - [x] Before the repo is public: the license is MIT (2026-12-01): `LICENSE`, and the `license` field of the package.
 
-- [ ] Make the GitHub repo public (Settings, General, Danger Zone). Then set its description and topics.
+- [ ] Make the GitHub repo public (Settings, General, Danger Zone). The description and topics are already set
+  (2026-12-01).
 
 - [x] Redirects in `netlify.toml` (old Jekyll URLs; each exists with and without `.html`). Done 2026-12-01: the pages
   below, and the old script files `assets/js/<name>.js` and `.min.js` (the old `select` is `dropdown`) to `/myjs/js/`. The
@@ -649,7 +650,8 @@ Do these when the branch is ready to replace `master`.
 
 - [x] Delete `legacy/`. Done 2026-11-30, early: the tag `legacy-reference` keeps it.
 
-- [ ] Update the GitHub repo description. The old README linked to the `ie67` branch; the new one does not.
+- [x] Update the GitHub repo description. Done 2026-12-01 (with the topics). The old README linked to the `ie67` branch;
+  the new one does not.
 
 - [ ] Re-read `CLAUDE.md` and this file; remove what is finished.
 
