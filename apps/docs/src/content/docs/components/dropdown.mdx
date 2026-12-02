@@ -1,0 +1,94 @@
+---
+title: Dropdown
+description: Converts a select menu into a div menu dropdown.
+head:
+  - tag: link
+    attrs:
+      rel: stylesheet
+      href: /myjs/css/dropdown.css
+---
+
+import Demo from '../../../components/Demo.astro';
+import html from '../../../demos/dropdown.html?raw';
+import js from '../../../demos/dropdown.js?raw';
+
+Converts a select menu into a menu made of `div`s, so that you can style it.
+
+- Every `<select>` on the page is converted, except those with the class `system`.
+- The `<select>` stays in the page, hidden off screen and marked with the class `js-styled`, so forms still
+  submit it. The custom select is added right after it.
+- When a different option is chosen, a real `change` event is fired on the `<select>` (see below).
+- `optgroup` and multiple selection are not supported.
+- It is not accessible yet: there is no keyboard support.
+
+## Demo
+
+<Demo html={html} js={js} />
+
+## Converting the page
+
+- **With a `<script>` tag**, the page is converted when the DOM is ready. `ML.Dropdown` is a function: call
+  `ML.Dropdown()` to convert the `<select>`s you added since. The ones that are already converted are left
+  alone, so it is safe to call as often as you like. The demo's "add a select" button does this.
+- **With modules**, create one `Dropdown` and call `init()`. Call `init()` again after adding `<select>`s, in
+  the same way. `destroy()` removes the custom selects and every listener, and gives the `<select>`s back.
+
+## The markup it creates
+
+```html
+<div class="dropdown" data-value="apple" style="width: 114px;">
+  <a href="#" class="dropdown-link" tabindex="-1" data-index="0">Apple</a>
+  <ul class="dropdown-menu">
+    <li data-value="apple" data-index="0"><a href="#" tabindex="-1">Apple</a></li>
+    <li data-value="orange" data-index="1"><a href="#" tabindex="-1">Orange</a></li>
+    <li class="disabled" data-value="kiwi" data-index="2"><a href="#" tabindex="-1">Kiwi</a></li>
+  </ul>
+</div>
+```
+
+The library's CSS only hides the `<select>` and positions the menu. The colors, borders and the arrow are up to
+your page. The classes `focus` and `active` are set on `.dropdown` while it has focus and while it is open, and
+`selected` on the `<li>` of the current option.
+
+## Events
+
+Choosing a different option fires a real `change` event on the `<select>`, after its value has changed. It bubbles, so
+`select.addEventListener('change', ...)` and a listener on the form both hear it, with an event as the argument.
+Choosing the option that is already chosen fires nothing.
+
+```js
+select.addEventListener('change', function (event) {
+  console.log('chosen', event.target.value);
+});
+```
+
+The `focus` and `blur` of the `<select>` are the browser's own: they fire when it is reached with the keyboard.
+Opening the menu fires no event on it.
+
+## Notes
+
+- The width of the custom select is measured once, when it is created, from the width of its menu. Create it
+  when the `<select>` is visible and your styles are loaded: a `<select>` that is hidden at that moment gets a
+  width of `1px`.
+- It removes the whitespace-only text nodes from the parent of the `<select>`, so that no gaps appear between
+  inline elements.
+- A disabled `<select>` or option can not be chosen. A disabled option does not close the menu when clicked.
+- It converts **every** `<select>` on the page, so give the ones you want to keep the class `system`.
+- The class names are generic: `.dropdown`, `.dropdown-link` and `.dropdown-menu`. Do not load its CSS next to a
+  framework that uses the same names (Bootstrap's dropdown does): the rules would reach that framework's markup.
+
+## API
+
+See the generated [`Dropdown` class reference](/api/classes/dropdown/) for every method.
+
+## Enhancements
+
+A checklist. An unticked item is **not built**, and not promised: it says what is missing today. A ticked item has been built.
+
+- [ ] **Keyboard.** Arrow keys, Home and End, Enter, Esc, and typing to find an option.
+- [ ] **Screen readers.** `role="listbox"` and `aria-expanded`, so the custom select is more than a list of links.
+- [ ] **`optgroup` and `multiple`.** Neither is supported.
+- [ ] **Options added later.** The menu is made once, so options added to the `<select>` afterwards are not in it. A `refresh()` would read them again.
+- [ ] **The width.** It is measured once, when the custom select is made, so it is wrong if the `<select>` was hidden or the styles were not loaded yet.
+- [ ] **Opening upward.** The menu always opens downward and is shortened to fit; it could open upward when there is more room above.
+- [ ] **The native picker on a touch screen.** Showing the browser's own picker there would be easier to use than a custom menu.

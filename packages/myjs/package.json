@@ -1,0 +1,83 @@
+{
+  "name": "@mikewgd/myjs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dependency-free UI components written in TypeScript and compiled to ES5 (IE10+).",
+  "homepage": "https://myjs.mikewgd.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mikewgd/my-js.git",
+    "directory": "packages/myjs"
+  },
+  "bugs": {
+    "url": "https://github.com/mikewgd/my-js/issues"
+  },
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "./dist/global/*",
+    "./src/components/*/global.ts",
+    "./src/utilities/*/global.ts"
+  ],
+  "files": [
+    "dist"
+  ],
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/esm/index.js"
+    },
+    "./core": {
+      "types": "./dist/types/core/index.d.ts",
+      "default": "./dist/esm/core/index.js"
+    },
+    "./components/*": {
+      "types": "./dist/types/components/*/index.d.ts",
+      "default": "./dist/esm/components/*/index.js"
+    },
+    "./utilities/*": {
+      "types": "./dist/types/utilities/*/index.d.ts",
+      "default": "./dist/esm/utilities/*/index.js"
+    },
+    "./global/*": "./dist/global/*",
+    "./css/*": "./dist/css/*",
+    "./manifest.json": "./dist/manifest.json"
+  },
+  "browserslist": [
+    "ie >= 10"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --watch",
+    "typecheck": "tsc -p tsconfig.json && tsc -p test/tsconfig.json",
+    "lint": "eslint src test",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check:es5": "es-check es5 \"dist/global/*.js\" --checkFeatures && es-check es5 \"dist/esm/**/*.js\" --module",
+    "smoke": "node scripts/smoke.mjs",
+    "verify": "npm run check:es5 && npm run smoke",
+    "test:browser": "node test-browser/run.mjs"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.29.0",
+    "@babel/preset-env": "^7.29.0",
+    "@babel/preset-typescript": "^7.28.0",
+    "@rollup/plugin-babel": "^7.1.0",
+    "@rollup/plugin-node-resolve": "^16.0.3",
+    "@rollup/plugin-terser": "^1.0.2",
+    "@types/node": "^22.0.0",
+    "autoprefixer": "^10.6.2",
+    "cssnano": "^9.9.0",
+    "es-check": "^9.9.0",
+    "eslint": "^10.15.0",
+    "eslint-plugin-compat": "^7.0.2",
+    "eslint-plugin-jsdoc": "^65.6.2",
+    "jsdom": "^31.0.1",
+    "postcss": "^8.5.33",
+    "rollup": "^4.68.5",
+    "sass": "^1.108.2",
+    "typescript-eslint": "^8.73.0",
+    "vitest": "^5.1.0"
+  }
+}

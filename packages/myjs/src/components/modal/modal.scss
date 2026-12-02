@@ -1,0 +1,47 @@
+/* MODAL: structural styles only. */
+
+.modal-overlay {
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 100%;
+  background: #000;
+  opacity: 0.5;
+  z-index: 1;
+  // Was `absolute`, which anchored the overlay to the top of the page: scrolled
+  // down, it covered only part of the viewport and clicks below it didn't close
+  // the modal (checked in Chrome). `fixed` always covers the viewport.
+  position: fixed;
+
+  // modal.ts adds `.hidden` to the overlay. The old library CSS never defined
+  // it (only the demo site's main.css did), so the overlay never hid for anyone
+  // using the library CSS alone.
+  &.hidden {
+    display: none;
+  }
+}
+
+.modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  display: none;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  max-width: 600px;
+
+  &.active {
+    display: block;
+  }
+
+  &-header {
+    overflow: auto;
+    clear: both;
+
+    .modal-close {
+      float: right;
+      text-decoration: none;
+    }
+  }
+}

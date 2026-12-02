@@ -1,0 +1,406 @@
+/*
+ * Styling for the live demos. The library ships structure only (see each
+ * component's .scss); everything visual lives here, on the docs site, themed with
+ * Starlight's variables so demos follow light/dark mode.
+ */
+
+.demo-stage {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.demo-stage ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+/*
+ * Modal. These selectors are not scoped under .demo-stage because the demo moves
+ * its modals to <body> (see src/demos/modal.js), which also takes them outside
+ * Starlight's content styles, so spacing and type are set here.
+ */
+.modal {
+  background: var(--sl-color-bg);
+  color: var(--sl-color-text);
+  font-family: var(--sl-font);
+  line-height: var(--sl-line-height);
+  border: 1px solid var(--sl-color-gray-4);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.modal-header {
+  background: var(--sl-color-gray-5);
+  padding: 0.5rem 0.75rem;
+}
+
+.modal-header-title {
+  float: left;
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.6;
+  color: var(--sl-color-white);
+}
+
+.modal-close {
+  color: var(--sl-color-white);
+  font-size: 1.1rem;
+  line-height: 1.6;
+}
+
+.modal-content {
+  padding: 1rem;
+}
+
+.modal-content h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+  color: var(--sl-color-white);
+}
+
+.modal-content p {
+  margin: 0;
+}
+
+.modal-content img {
+  display: block;
+  max-width: 100%;
+}
+
+/* Ajax: one bordered box per request, with the response shown under it. */
+.demo-stage .ajax-example {
+  max-width: 500px;
+  margin: 1rem 0;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.25rem;
+  overflow: hidden;
+}
+
+.demo-stage .ajax-example-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  background: var(--sl-color-gray-6);
+}
+
+.demo-stage .ajax-example-head h4 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--sl-color-white);
+}
+
+.demo-stage .ajax-example pre {
+  margin: 0;
+  padding: 0.75rem;
+  min-height: 3.5rem;
+  overflow: auto;
+  border-top: 1px solid var(--sl-color-gray-5);
+}
+
+/* Breakpoints: the readout. The label is from the original demo. The border, which changes
+   at each breakpoint, is in the demo's own <style> (src/demos/breakpoints.html). */
+.demo-stage .current-bp {
+  padding: 0.75rem 1rem;
+  background: var(--sl-color-gray-6);
+  font-family: var(--sl-font-mono);
+  min-height: 2.75rem;
+}
+
+.demo-stage .current-bp::before {
+  content: 'Current breakpoint: ';
+  font-family: var(--sl-font);
+  font-weight: bold;
+}
+
+/* Animate: the controls and the playground. The box is positioned so that `left` can be animated. */
+.demo-stage .animate-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  justify-content: space-between;
+  max-width: 500px;
+  margin-bottom: 1rem;
+}
+
+.demo-stage .animate-header button {
+  margin: 0 0.25rem 0.25rem 0;
+}
+
+.demo-stage .animate-playground {
+  position: relative;
+  max-width: 400px;
+  height: 200px;
+  border: 2px solid var(--sl-color-gray-5);
+}
+
+.demo-stage .animate-box {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  width: 50px;
+  height: 50px;
+  background: var(--sl-color-accent);
+}
+
+/* Dropdown: the skin of the converted select. The library's CSS only hides the <select> and
+   positions the menu, so everything here is the page's. */
+.demo-stage .dropdown-row {
+  margin: 0 0 0.75rem;
+}
+
+.demo-stage .dropdown-row span {
+  margin-left: 0.5rem;
+}
+
+.demo-stage .dropdown-row button {
+  margin-right: 0.5rem;
+  font-size: 12px;
+}
+
+.demo-stage .dropdown-row label {
+  margin-right: 0.25rem;
+}
+
+.demo-stage .dropdown {
+  font-size: 0.9rem;
+  vertical-align: middle;
+}
+
+.demo-stage .dropdown-link {
+  position: relative;
+  padding: 0 1.75rem 0 0.6rem;
+  line-height: 1.8;
+  border: 1px solid var(--sl-color-gray-4);
+  border-radius: 0.2rem;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-text);
+}
+
+/* The arrow: a chevron drawn with two borders, so it needs no image. It points up while the menu is open. */
+.demo-stage .dropdown-link::after {
+  content: '';
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-top: -0.4rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.demo-stage .dropdown.active .dropdown-link::after {
+  margin-top: -0.1rem;
+  transform: rotate(-135deg);
+}
+
+.demo-stage .dropdown.focus .dropdown-link,
+.demo-stage .dropdown.active .dropdown-link {
+  border-color: var(--sl-color-accent);
+}
+
+.demo-stage .dropdown.disabled .dropdown-link {
+  opacity: 0.5;
+}
+
+.demo-stage .dropdown-menu {
+  border: 1px solid var(--sl-color-gray-4);
+  background: var(--sl-color-bg);
+}
+
+.demo-stage .dropdown-menu li a {
+  padding: 0 1.75rem 0 0.6rem;
+  line-height: 1.8;
+  color: var(--sl-color-text);
+}
+
+.demo-stage .dropdown-menu li a:hover,
+.demo-stage .dropdown-menu li.selected a {
+  background: var(--sl-color-accent);
+  color: var(--sl-color-black);
+}
+
+.demo-stage .dropdown-menu li.disabled a,
+.demo-stage .dropdown-menu li.disabled a:hover {
+  background: transparent;
+  color: var(--sl-color-gray-3);
+}
+
+.demo-stage .tooltip-smart a {
+  float: right;
+  margin-left: 1rem;
+}
+
+/* Tooltip: the skin. Not scoped under .demo-stage: a tooltip made from a title is added to <body>. The
+   library's CSS only positions the tooltip and draws the arrow (a rotated square), so the box, the
+   border and the arrow's colors are the page's. The margins nudge the arrow over the border. */
+.tooltip-content {
+  padding: 0.5rem;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-text);
+  border: 2px solid var(--sl-color-gray-4);
+  font-family: var(--sl-font);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.tooltip-content h4 {
+  margin: 0 0 0.25rem;
+  font-size: 1.1rem;
+  color: var(--sl-color-white);
+}
+
+.tooltip-content p {
+  margin: 0;
+}
+
+/* The arrow is a rotated square. The library removes two of its borders on each side (`.tooltip-top-align:after
+   { border-left: 0; border-top: 0 }` and so on), which leaves a chevron that joins the border of the box. This
+   rule has no specificity (`:where`), so those always win, whichever stylesheet comes last. A plain `.tooltip:after
+   { border: ... }` came out later and brought all four borders back: a diamond. */
+:where(.tooltip):after {
+  background: var(--sl-color-bg);
+  border: 2px solid var(--sl-color-gray-4);
+}
+
+.tooltip-top-align:after {
+  margin-left: -3px;
+  margin-bottom: -4px;
+}
+
+.tooltip-bottom-align:after {
+  margin-left: -3px;
+  margin-top: -4px;
+}
+
+.tooltip-left-align:after {
+  right: -4px;
+  margin-top: -3px;
+}
+
+.tooltip-right-align:after {
+  left: -4px;
+  margin-top: -3px;
+}
+
+/* Carousel: the sizes and the colors. The library's CSS only lines the slides up in a row and hides the ones that
+   are not showing. A slide is as wide as the carousel, with a margin-right for the gap: the carousel moves the list
+   by that much. The slides are styled by .carousel-slide, not by `li`, which would also be the dots. */
+.demo-stage .carousel-container {
+  margin: 0 auto 1.5rem;
+}
+
+@media (min-width: 667px) {
+  .demo-stage .carousel-container {
+    display: flex;
+    max-width: 700px;
+  }
+
+  .demo-stage .carousel-status {
+    padding-left: 2.5rem;
+  }
+}
+
+.demo-stage .carousel-status {
+  max-width: 300px;
+}
+
+.demo-stage .carousel-status p {
+  line-height: 20px;
+  margin-top: 14px;
+}
+
+.demo-stage .carousel-buttons button {
+  margin: 0 0.25rem 0.25rem 0;
+  font-size: 12px;
+}
+
+.demo-stage .animals {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+}
+
+/* `.demo-stage ul` above gives every list a left padding. */
+.demo-stage .animals .carousel-viewer > ul,
+.demo-stage .animals .carousel-dots ul {
+  padding: 0;
+}
+
+.demo-stage .animals .carousel-slide {
+  flex: none;
+  width: 300px;
+  margin-right: 10px;
+}
+
+.demo-stage .animals .carousel-slide span {
+  display: block;
+  background: var(--sl-color-gray-6);
+  font-size: 1.2rem;
+  text-align: center;
+}
+
+.demo-stage .animals img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 14px;
+}
+
+.demo-stage .animals .carousel-nav {
+  color: var(--sl-color-text-accent);
+  text-decoration: none;
+}
+
+.demo-stage .animals .carousel-nav.next {
+  float: right;
+}
+
+.demo-stage .animals .inactive {
+  color: var(--sl-color-gray-4);
+}
+
+.demo-stage .animals .carousel-dots {
+  clear: both;
+}
+
+.demo-stage .animals .carousel-dots li {
+  margin: 0 3px;
+}
+
+.demo-stage .animals .carousel-dots a {
+  background: var(--sl-color-gray-4);
+}
+
+.demo-stage .animals .carousel-dots .active a {
+  background: var(--sl-color-text);
+}
+
+/* Starlight's mobile table of contents is a <div class="dropdown">. The Dropdown page loads the library's
+   dropdown.css, whose `.dropdown` is `inline-block` and `relative`: that made the table of contents 94px wide
+   instead of the full width. Starlight's own rule sets neither, so this puts them back. */
+mobile-starlight-toc .dropdown {
+  display: block;
+  position: static;
+}
+
+/* The Enhancements checklists: the checkbox is the marker, so no bullet. An item that is ticked is built, so it is
+   dimmed and struck through. */
+.sl-markdown-content .contains-task-list {
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.sl-markdown-content .task-list-item input {
+  margin-inline-end: 0.5rem;
+}
+
+/* A ticked item is built. */
+.sl-markdown-content .task-list-item:has(> input:checked) {
+  color: var(--sl-color-gray-3);
+  text-decoration: line-through;
+}

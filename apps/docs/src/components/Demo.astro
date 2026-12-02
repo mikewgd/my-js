@@ -1,0 +1,28 @@
+---
+// A live demo plus its source. Pass the demo's HTML and (optionally) the script
+// that wires it up; both are shown as code AND executed, so what you read is
+// exactly what runs. Keep demo sources in src/demos/ and import them with `?raw`:
+//
+//   import html from '../../../demos/modal.html?raw';
+//   import js from '../../../demos/modal.js?raw';
+//   <Demo html={html} js={js} />
+//
+// Only one script per page may call `new ML.Modal().init()` (it scans the whole
+// page), so a page with several demos of the same component should share one.
+import { Code } from '@astrojs/starlight/components';
+
+interface Props {
+  html: string;
+  js?: string;
+}
+
+const { html, js } = Astro.props;
+---
+
+<div class="demo not-content">
+  <div class="demo-stage" set:html={html} />
+  {js && <script is:inline set:html={js} />}
+</div>
+
+<Code code={html.trim()} lang="html" title="HTML" />
+{js && <Code code={js.trim()} lang="js" title="JavaScript" />}

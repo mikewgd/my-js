@@ -1,0 +1,55 @@
+/* DROPDOWN: structural styles only. */
+
+select.js-styled {
+  width: 1px;
+  height: 1px;
+  position: absolute;
+  overflow: hidden;
+  left: -9000em;
+  margin: 0;
+}
+
+.dropdown {
+  display: inline-block;
+  position: relative;
+
+  &.focus {
+    outline: none;
+    border: 0;
+  }
+
+  &.active {
+    .dropdown-menu {
+      left: 0;
+    }
+  }
+
+  .dropdown-link {
+    cursor: default;
+    outline: none;
+    display: block;
+    text-decoration: none;
+  }
+
+  .dropdown-menu {
+    margin: 0;
+    padding: 0;
+    position: absolute;
+    cursor: pointer;
+    z-index: 10000;
+    left: -99999em;
+    max-height: 0;
+    overflow: auto;
+  }
+
+  li {
+    list-style-type: none;
+
+    a {
+      cursor: default;
+      outline: none;
+      display: block;
+      text-decoration: none;
+    }
+  }
+}

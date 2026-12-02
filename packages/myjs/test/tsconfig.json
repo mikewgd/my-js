@@ -1,0 +1,10 @@
+{
+  // Tests run in Node + jsdom, so they may use modern APIs. Only the files under
+  // src/ are held to the ES5 runtime surface, by the lint rules (see ../eslint.config.js).
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2020", "DOM"],
+    "types": ["node"]
+  },
+  "include": ["./**/*.ts", "../src"]
+}

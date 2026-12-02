@@ -1,0 +1,53 @@
+/* CAROUSEL: structural styles only. Colors, sizes and spacing belong to the page. */
+
+// The carousel puts the slides in `.carousel-viewer` and slides the list. Each slide has to be as wide as the
+// carousel, with a `margin-right` for the gap: the page sets both.
+.carousel-viewer {
+  overflow: hidden;
+  position: relative;
+
+  > ul {
+    padding: 0;
+    margin: 0;
+    list-style-type: none;
+    position: relative;
+    display: flex;
+  }
+}
+
+.carousel {
+  img {
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .inactive {
+    cursor: default;
+  }
+}
+
+// The dots are drawn by the page: a size and a color. The size here is the shape of a dot, and the page can
+// set another one.
+.carousel-dots {
+  margin: 14px 0;
+  text-align: center;
+
+  ul {
+    padding: 0;
+    margin: 0;
+    list-style-type: none;
+  }
+
+  li {
+    display: inline-block;
+  }
+
+  a {
+    text-indent: -9999em;
+    text-decoration: none;
+    display: block;
+    border-radius: 100%;
+    width: 8px;
+    height: 8px;
+  }
+}

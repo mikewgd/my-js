@@ -1,0 +1,68 @@
+---
+title: Ajax
+description: Making requests with ease.
+---
+
+import Demo from '../../../components/Demo.astro';
+import html from '../../../demos/ajax.html?raw';
+import js from '../../../demos/ajax.js?raw';
+
+Making requests with ease.
+
+- Supports `GET`, `POST`, `PUT`, `DELETE` and `JSONP`.
+- `new ML.Ajax({ ... })` sends the request straight away. There is no separate `init()` or `send()`.
+- You can set the response type and the headers, and CORS is configurable.
+- For `JSONP`, define a global callback function first and pass its name as `jsonpCallback`.
+- The page must be served over http(s). It throws on a `file://` page.
+
+## Demo
+
+<Demo html={html} js={js} />
+
+The GET and JSONP buttons read files from this site (`/demo/user.json` and `/demo/jsonp.js`). A static
+file cannot answer a real JSONP request, so `jsonp.js` just calls `demoJsonpCallback` and ignores the query
+string it is sent. The POST button sends to [jsonplaceholder.typicode.com](https://jsonplaceholder.typicode.com),
+a public test service, and shows an error if that service is down.
+
+## Callbacks
+
+`success(xhr)` is called for a status from 200 to 299, and `error(xhr)` for any other, including `0` when the
+network or CORS blocked the request. Both receive the `XMLHttpRequest`, so read the result from
+`xhr.response` and the status from `xhr.status`.
+
+`new Ajax(...)` also gives you the request as `ajax.xhr`, for example to call `abort()`. It is `null` for `JSONP`.
+
+## Notes
+
+- `data` is an object of names and values, which is URL-encoded, or a query string that is already encoded
+  (`'a=1&b=2'`, without the `?`). For `POST`, `PUT` and `DELETE` it is the body. For `GET` and `JSONP` it is added
+  to the URL, after a `?` or, if the URL has a query string already, after a `&`.
+- `headers` are added to the default `Content-type: application/x-www-form-urlencoded`. A header with the same
+  name (the case does not matter) replaces the default, so `headers: { 'Content-type': 'application/json' }` sends
+  that one only. Note that `data` is always sent URL-encoded.
+- A `url` can be any text that is not empty. `''`, and a value that is not text, are rejected with "Not a valid URL."
+- `cors: true` sets `xhr.withCredentials`, which sends cookies. The server must then answer with
+  `Access-Control-Allow-Credentials: true` and a specific origin, not `*`. A request to a server that allows
+  any origin needs no option at all.
+- `JSONP` cannot report failures, because a `<script>` has no status: `success` and `error` are never called.
+  Each request adds a `<script>` to `<body>` and leaves it there. The callback name is added to the URL as it
+  is, so only pass a name you trust.
+
+## API
+
+See the generated [`Ajax` class reference](/api/classes/ajax/) for every option.
+
+## Enhancements
+
+A checklist. An unticked item is **not built**, and not promised: it says what is missing today. A ticked item has been built.
+
+- [x] **`data` with `GET`.** It was ignored for `GET`, and a string `data` was ignored for every method. For `GET` it is in the URL now, and a string is sent as it is.
+- [x] **Merging `headers`.** They replaced the default `Content-type`. They are added to it now, and one with the same name replaces it.
+- [x] **URLs that end in `/`.** They were rejected as "Not a valid URL." Any URL that is not empty is accepted now.
+- [ ] **A JSON body.** A setting that sends an object as JSON, with the header.
+- [ ] **A timeout.** There is none. (`ajax.xhr.abort()` can stop a request.)
+- [ ] **Sending later.** The constructor sends the request, so there is no way to make one and send it later.
+- [ ] **Better JSONP.** It cannot tell that a request failed, never removes its `<script>`, and does not encode the callback name.
+- [ ] **A clearer name than `cors`.** It sets `withCredentials`, which sends cookies, and makes a request fail against a server that answers `Access-Control-Allow-Origin: *`.
+- [ ] **`FormData`, progress and defaults.** Sending a `FormData`, upload progress events, and defaults shared by every request.
+- [ ] **`responseType: 'json'` in IE10.** It is probably not supported there (not tried), so the response would not be parsed.

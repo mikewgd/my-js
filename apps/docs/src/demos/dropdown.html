@@ -1,0 +1,42 @@
+<form id="dropdown-form" action="#">
+  <div class="dropdown-row">
+    <label for="dropdown-month">Month you were born: </label>
+    <select id="dropdown-month" name="dropdown-month">
+      <option value="1">January</option>
+      <option value="2">February</option>
+      <option value="3">March</option>
+      <option value="4">April</option>
+      <option value="5">May</option>
+      <option value="6">June</option>
+      <option value="7">July</option>
+      <option value="8">August</option>
+      <option value="9">September</option>
+      <option value="10">October</option>
+      <option value="11">November</option>
+      <option value="12">December</option>
+    </select>
+    <span id="dropdown-output">Nothing chosen yet.</span>
+  </div>
+
+  <div class="dropdown-row">
+    <label for="dropdown-fruit">Favorite fruit: </label>
+    <select id="dropdown-fruit" name="dropdown-fruit">
+      <option value="apple">Apple</option>
+      <option value="orange" selected>Orange</option>
+      <option value="kiwi" disabled>Kiwi (out of season)</option>
+      <option value="mango">Mango</option>
+    </select>
+  </div>
+
+  <div class="dropdown-row">
+    <label for="dropdown-system">A select with the class "system": </label>
+    <select id="dropdown-system" class="system" name="dropdown-system">
+      <option>Left alone</option>
+      <option>Still a normal select</option>
+    </select>
+  </div>
+
+  <div class="dropdown-row" id="dropdown-container">
+    <button type="button" id="dropdown-convert">add a select</button>
+  </div>
+</form>

@@ -1,0 +1,33 @@
+{
+  // Type-checks the library source. This config never emits JavaScript:
+  // tsc only checks types and writes .d.ts files (see tsconfig.build.json).
+  // Babel (scripts/build.mjs) down-levels the syntax to ES5, because
+  // TypeScript 7 removed `target: ES5`.
+  "compilerOptions": {
+    // Syntax level tsc assumes. Babel lowers it to ES5 for IE10.
+    "target": "ES2015",
+    // The runtime API surface is meant to be ES5 + DOM, but THIS SETTING DOES NOT
+    // ENFORCE IT: TypeScript 6.0.3's lib.dom.d.ts includes the whole ES2015 lib, so
+    // Promise, Map, Object.assign, Array.from, Number.isNaN... all type-check (they
+    // only fail if "DOM" is removed). eslint.config.js is what blocks them; see the
+    // header there. `lib` stays as the statement of intent. ES2015.Iterable is what
+    // makes `for...of` type-check on arrays (Babel compiles it to a plain loop).
+    "lib": ["ES5", "DOM", "ES2015.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": [],
+
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    // Babel strips types file by file, so every file must be transpilable alone.
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src"]
+}

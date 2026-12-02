@@ -1,0 +1,70 @@
+---
+title: Breakpoints
+description: A custom resize event based on the breakpoints, or media queries, in the CSS on the page.
+---
+
+import Demo from '../../../components/Demo.astro';
+import html from '../../../demos/breakpoints.html?raw';
+import js from '../../../demos/breakpoints.js?raw';
+
+A custom resize event based on the "breakpoints", or media queries, in the CSS on the page.
+
+- It reads the `min-width` media queries from your stylesheets and fires a `switch` event on `window` when the
+  window moves from one breakpoint to another.
+- `event.detail` is `{ name, size }`: the name of the breakpoint and its width in pixels.
+- Each breakpoint is named `bp-{width}`, for example `bp-768`. `bp-0` always exists: it is the width below the
+  smallest query.
+- `switch` is also fired once when the page loads, so you know the current breakpoint without resizing.
+- The `<script>` build starts it for you, so there is nothing to call. With modules, create one `Breakpoints`
+  and call `init()`.
+
+## Demo
+
+<Demo html={html} js={js} />
+
+The breakpoints here come from the `<style>` in the HTML above. The rest of this site's CSS writes its media
+queries as `(width >= 50em)`, which is not read (see the notes).
+
+## Events
+
+Both are fired on `window`.
+
+| Event             | Fired when                                              | `event.detail`        |
+| ----------------- | ------------------------------------------------------- | --------------------- |
+| `switch`          | the page loads, and each time the breakpoint changes    | `{ name, size }`      |
+| `debounce.resize` | the window was resized, at most once per frame          | `{}`                  |
+
+```js
+window.addEventListener('switch', function (event) {
+  console.log(event.detail.name); // name of the breakpoint
+  console.log(event.detail.size); // width in px of the breakpoint
+});
+```
+
+## Notes
+
+- Only `min-width` queries are read, and the number in them is taken as **pixels**: `min-width: 50em` becomes
+  `bp-50`. The range syntax, `(width >= 768px)`, is not read at all.
+- Only the top-level `@media` rules of each stylesheet are looked at. A media query inside `@layer`,
+  `@supports` or another `@media` is not seen.
+- The CSS is read once, when the DOM is ready, so styles in the `<head>` and the `<body>` are both seen, as
+  long as an external stylesheet has loaded by then. Styles added later are not seen. To read them, call
+  `destroy()` and then `init()`.
+- A stylesheet from another origin that the browser does not let the script read is skipped.
+- Run only one. The `<script>` build starts one itself, and a second one makes every event fire twice.
+- `destroy()` removes the listeners and stops the events. `init()` starts it again.
+
+## API
+
+See the generated [`Breakpoints` class reference](/api/classes/breakpoints/) for every method.
+
+## Enhancements
+
+A checklist. An unticked item is **not built**, and not promised: it says what is missing today. A ticked item has been built.
+
+- [ ] **Sizes in JavaScript.** Giving the breakpoints to `Breakpoints` instead of reading them from the CSS, which a stylesheet from another origin can block.
+- [ ] **More queries.** Only top-level `min-width` queries are read, as pixels. Not read: `em`, the range syntax (`(width >= 768px)`), `max-width`, and queries inside `@layer`, `@supports` or another `@media`.
+- [ ] **`matchMedia`.** Letting the browser say which query matches, instead of comparing the window width.
+- [ ] **Stylesheets added later.** The CSS is read once. Watching for new stylesheets would keep it up to date.
+- [ ] **One instance.** Two instances fire every event twice, and loading `breakpoints.js` together with `ml.js` starts two.
+- [ ] **Asking.** A `current` breakpoint to read, and a way to ask whether the window is at least a size.

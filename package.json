@@ -1,25 +1,32 @@
 {
-  "name": "",
-  "version": "",
-  "description": "",
-  "homepage": "",
+  "name": "myjs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Monorepo: @mikewgd/myjs (vanilla TypeScript components, ES5 output, IE10+) and its documentation site.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n lib,docs -c blue,magenta \"npm run dev -w @mikewgd/myjs\" \"npm run dev -w @mikewgd/myjs-docs\"",
+    "build": "npm run build -w @mikewgd/myjs && npm run build -w @mikewgd/myjs-docs",
+    "build:lib": "npm run build -w @mikewgd/myjs",
+    "typecheck": "npm run typecheck -w @mikewgd/myjs",
+    "lint": "npm run lint -w @mikewgd/myjs",
+    "test": "npm run test -w @mikewgd/myjs",
+    "test:browser": "npm run test:browser -w @mikewgd/myjs",
+    "verify": "npm run verify -w @mikewgd/myjs",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build:lib && npm run verify",
+    "format": "prettier --write \"packages/myjs/{src,test,scripts,test-browser}/**/*.{ts,mjs,js,scss}\" \"packages/myjs/*.{js,mjs,json}\" \"apps/docs/src/**/*.{css,js}\" \"apps/docs/*.mjs\" \"apps/docs/integrations/*.mjs\"",
+    "format:check": "prettier --check \"packages/myjs/{src,test,scripts,test-browser}/**/*.{ts,mjs,js,scss}\" \"packages/myjs/*.{js,mjs,json}\" \"apps/docs/src/**/*.{css,js}\" \"apps/docs/*.mjs\" \"apps/docs/integrations/*.mjs\""
+  },
   "devDependencies": {
-    "browser-sync": "^2.26.7",
-    "gulp": "^3.8.11",
-    "gulp-autoprefixer": "^2.2.0",
-    "gulp-clean-css": "^3.8.0",
-    "gulp-concat-multi": "^1.0.1",
-    "gulp-jsdoc3": "^1.0.1",
-    "gulp-jshint": "^2.0.4",
-    "gulp-plumber": "^1.1.0",
-    "gulp-rename": "^1.2.2",
-    "gulp-sass": "^2.1.0",
-    "gulp-sass-bulk-import": "^0.3.1",
-    "gulp-uglify": "^1.2.0",
-    "gulp-util": "^3.0.4",
-    "jshint": "^2.9.5",
-    "jshint-stylish": "^2.2.1",
-    "path": "^0.12.7",
-    "run-sequence": "^2.2.0"
+    "concurrently": "^10.0.7",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3"
   }
 }
