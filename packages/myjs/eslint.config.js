@@ -26,7 +26,8 @@ import jsdoc from 'eslint-plugin-jsdoc';
 // A lone `f(...args)` becomes `apply` and is fine, as are object spread, rest parameters, array
 // rest patterns and for...of. Use nodeArr(x) or a.concat(b) instead.
 //
-// None of these run code in IE10. See "Testing in IE10" in MIGRATION.md.
+// None of these run code in IE10: the unit tests and the smoke test run in jsdom, which is not IE, so they prove logic
+// and wiring, not compatibility. IE10 is designed for and statically checked, not tested.
 //
 // The conventions of the code are enforced here too, where a rule can say them (see the last block). The ones a
 // rule cannot judge are in CLAUDE.md.

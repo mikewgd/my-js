@@ -12,7 +12,7 @@ A change goes under "Unreleased" when it is made. A release renames that heading
 ## [0.1.0] - 2026-12-01
 
 The first version: the scripts of the old site, rewritten in TypeScript and compiled to ES5. It is not published to npm
-yet. `MIGRATION.md` has the full record of what each script did and what was changed.
+yet. What was changed from the old scripts is listed below.
 
 ### Added
 
@@ -50,7 +50,7 @@ These are differences from the old scripts that someone could have depended on:
 
 ### Fixed
 
-Bugs of the old scripts. The list is in `MIGRATION.md` (the quirks backlog); the main ones:
+Bugs of the old scripts, the main ones:
 
 - Tooltip: `smart: true` froze the page when it was scrolled, and `smart: false` turned smart on.
 - Carousel: the callback ran 1 + 2 + 3 times for the first, second and third slide, the carousel could lock for ever,

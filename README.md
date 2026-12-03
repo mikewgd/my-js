@@ -84,8 +84,7 @@ npm run dev      # rebuilds the library on change, and runs the docs site
 
 The tests are in three layers: unit tests in jsdom (`npm test`), a smoke test of the built bundles, and the real-browser
 tests in `packages/myjs/test-browser`. The conventions are enforced by ESLint and Prettier; the ones a tool cannot check
-are in [CLAUDE.md](CLAUDE.md). [MIGRATION.md](MIGRATION.md) is the record of how the old scripts became this library: the
-decisions, and every difference from the old behavior.
+are in [CLAUDE.md](CLAUDE.md). The [changelog](CHANGELOG.md) lists every difference from the old scripts.
 
 ## Versioning
 

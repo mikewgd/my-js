@@ -7,8 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 This is a monorepo rewrite of an older Jekyll + gulp site. The rewrite was done on the `rearchitect` branch and merged
 into `main`, the default branch, on 2026-12-01 (PR #15). The port of the old seven scripts is finished. The old code
 was deleted (it is in git: the history of `main` has it, and the tag `legacy-reference`, commit `9d8c8b3`, is the last
-commit that has it). `MIGRATION.md` is the record of the port: the decisions, the known-quirks backlog (what the old
-code did that was changed), and the cutover checklist; read it before changing the architecture.
+commit that has it). This file has the architecture and the conventions, and `CHANGELOG.md` has what changed from the
+old behavior. `MIGRATION.md`, the record of the port (the decisions, the quirks backlog, the cutover checklist and the
+plans for npm and CI), was deleted on 2026-12-02: `git show 8d90105:MIGRATION.md`.
 
 ## Commands (repo root; Node >= 22.23.4)
 
@@ -77,7 +78,8 @@ directly inside an `if (...)` and methods on variables) plus the explicit rules 
 another gap. Lint bans array-literal spread and call/`new` spread mixed with other arguments: they compile to
 `[].concat(x)`, so `[...nodeList]` silently gives `[nodeList]`. Use `nodeArr()` or `.concat()`. `es-check`
 only checks output syntax (+ partial built-ins). **Nothing runs in a real IE10**; jsdom is not IE. IE10
-support is intentional for now; see "Drop IE10" in `MIGRATION.md` for what removing it involves.
+support is intentional for now. Dropping it is its own change, because it changes what the library promises:
+`grep -ri ie10` finds the wording, the lint rules, and the code that exists only for old browsers.
 
 ### Source layout (`packages/myjs/src`)
 
@@ -93,9 +95,8 @@ support is intentional for now; see "Drop IE10" in `MIGRATION.md` for what remov
   is the primary API (`import { Modal }`); `ML.Modal` is the same class.
 - `components/modal/` is the reference implementation.
 
-The port of the old library is finished. `MIGRATION.md` keeps the record: each old behavior that was changed is in
-the quirks backlog. Old bundle names are kept (`ajax`, `animate`, `breakpoints`, `carousel`, `modal`, `tooltip`), and
-the old `select` bundle is `dropdown`.
+The port of the old library is finished: each old behavior that was changed is in `CHANGELOG.md`. Old bundle names are
+kept (`ajax`, `animate`, `breakpoints`, `carousel`, `modal`, `tooltip`), and the old `select` bundle is `dropdown`.
 
 ### Conventions
 
@@ -147,5 +148,5 @@ the real page in a browser (`playwright-core` with `executablePath` set to the i
 
 ### Deploy
 
-`netlify.toml`: `npm run build`, publish `apps/docs/dist`. Old URLs need redirects at cutover (list in
-`MIGRATION.md`). There is no CMS and no CI yet.
+`netlify.toml`: `npm run build`, publish `apps/docs/dist`. The URLs of the old Jekyll site are redirected there.
+There is no CMS and no CI yet.

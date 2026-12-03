@@ -63,7 +63,7 @@ describe('isNum', () => {
     expect(isNum({})).toBe(false);
   });
 
-  // Quirk kept from the original. See "Known quirks" in MIGRATION.md.
+  // Quirk kept from the original, on purpose. Change it deliberately, not by accident.
   it('also accepts "", null, true and [] (the original quirk)', () => {
     expect(isNum('')).toBe(true);
     expect(isNum(null)).toBe(true);

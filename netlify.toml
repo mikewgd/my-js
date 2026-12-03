@@ -5,7 +5,7 @@
 [build.environment]
   NODE_VERSION = "22.23.4"
 
-# Redirects for the URLs of the old Jekyll site (see "Cutover checklist" in MIGRATION.md):
+# Redirects for the URLs of the old Jekyll site:
 # its pages, its generated API pages, the pages that were dropped (they go to the home page), and its script
 # files. The old select.js is now dropdown.js. The old stylesheets (assets/css) are not redirected: the new CSS is
 # one file for each component, not the same set of rules.
