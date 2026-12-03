@@ -64,9 +64,9 @@
   margin: 0;
 }
 
-.modal-content img {
-  display: block;
-  max-width: 100%;
+.modal-content ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
 }
 
 /* Ajax: one bordered box per request, with the response shown under it. */
@@ -319,64 +319,60 @@
   font-size: 12px;
 }
 
-.demo-stage .animals {
+.demo-stage .slides {
   position: relative;
   width: 100%;
   max-width: 300px;
 }
 
 /* `.demo-stage ul` above gives every list a left padding. */
-.demo-stage .animals .carousel-viewer > ul,
-.demo-stage .animals .carousel-dots ul {
+.demo-stage .slides .carousel-viewer > ul,
+.demo-stage .slides .carousel-dots ul {
   padding: 0;
 }
 
-.demo-stage .animals .carousel-slide {
+/* The color of each slide is in its markup, so the code shown on the page is the code that runs. The number is
+   its text. */
+.demo-stage .slides .carousel-slide {
   flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 300px;
-  margin-right: 10px;
+  height: 225px;
+  margin: 0 10px 14px 0;
+  color: #fff;
+  font-size: 4rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
-.demo-stage .animals .carousel-slide span {
-  display: block;
-  background: var(--sl-color-gray-6);
-  font-size: 1.2rem;
-  text-align: center;
-}
-
-.demo-stage .animals img {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-bottom: 14px;
-}
-
-.demo-stage .animals .carousel-nav {
+.demo-stage .slides .carousel-nav {
   color: var(--sl-color-text-accent);
   text-decoration: none;
 }
 
-.demo-stage .animals .carousel-nav.next {
+.demo-stage .slides .carousel-nav.next {
   float: right;
 }
 
-.demo-stage .animals .inactive {
+.demo-stage .slides .inactive {
   color: var(--sl-color-gray-4);
 }
 
-.demo-stage .animals .carousel-dots {
+.demo-stage .slides .carousel-dots {
   clear: both;
 }
 
-.demo-stage .animals .carousel-dots li {
+.demo-stage .slides .carousel-dots li {
   margin: 0 3px;
 }
 
-.demo-stage .animals .carousel-dots a {
+.demo-stage .slides .carousel-dots a {
   background: var(--sl-color-gray-4);
 }
 
-.demo-stage .animals .carousel-dots .active a {
+.demo-stage .slides .carousel-dots .active a {
   background: var(--sl-color-text);
 }
 

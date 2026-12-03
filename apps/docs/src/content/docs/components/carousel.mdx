@@ -80,7 +80,7 @@ A value that is not valid is replaced by the default.
 
 ```js
 var carousel = new ML.Carousel(
-  document.getElementById('animals'),
+  document.getElementById('slides'),
   { dots: true, arrowKeys: true, infinite: true },
   function (index, el) {
     // After every slide. `index` is the slide it is on.
@@ -100,7 +100,7 @@ carousel.destroy();
 To reach a carousel that `data-carousel` started, ask for the one on its element with `ML.Carousel.get()`:
 
 ```js
-var carousel = ML.Carousel.get(document.getElementById('animals'));
+var carousel = ML.Carousel.get(document.getElementById('slides'));
 
 carousel.complete(function (index, el) {
   console.log('now on slide', index);
