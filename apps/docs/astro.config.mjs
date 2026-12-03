@@ -59,7 +59,8 @@ export default defineConfig({
           label: 'Guides',
           items: [
             { label: 'Getting started', slug: 'guides/getting-started' },
-            { label: 'Helpers', slug: 'guides/helpers' }
+            { label: 'Helpers', slug: 'guides/helpers' },
+            { label: 'Ideas', slug: 'guides/ideas' }
           ]
         },
         // One page per component: add src/content/docs/components/<name>.mdx. A component has markup or CSS.

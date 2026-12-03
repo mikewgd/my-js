@@ -1,0 +1,53 @@
+---
+title: Ideas
+description: Components and utilities that do not exist yet, as a checklist.
+---
+
+What could be added next. This is a checklist like the Enhancements at the end of each page, but for things that do not
+exist yet: new components and utilities. An unticked item is **not built**, and not promised. A ticked item has been
+built, and has its own page.
+
+New helper functions are on the [Helpers](/guides/helpers/#enhancements) page, and improvements to what exists are in the
+Enhancements of each component and utility.
+
+An idea fits if it does what the others do:
+
+- **Behavior and structure, not looks.** The CSS of a component only positions it and shows or hides it. Colors, borders
+  and spacing belong to the page.
+- **No dependencies, and only ES5 and DOM.** IE10 is the target for now, so no `IntersectionObserver` and no `closest`.
+- **Small, and its own file.** It can be loaded alone, with only the helpers it uses.
+
+## Components
+
+A component has markup or CSS.
+
+- [ ] **Tabs.** Show one panel at a time, chosen from a row of links. The arrow keys move between the tabs, and the
+  markup gets `role="tablist"` and its siblings.
+- [ ] **Accordion.** Sections that open and close, one at a time or all together. The height could animate with Animate.
+- [ ] **Popover.** A tooltip you can point at and click inside. It opens on a click, holds links and buttons, and closes
+  on Esc or a click outside. It builds on Tooltip, whose Enhancements list "Content you can point at".
+- [ ] **Drawer.** A panel that slides in from an edge, for a menu or a list of filters. It is a Modal in another place, so
+  it would share the focus and scroll-lock work listed for Modal and on the Helpers page.
+- [ ] **Lightbox.** Click a thumbnail to see the full image in a Modal, with next and previous from a Carousel. It joins
+  two components that exist.
+- [ ] **Toast.** A short message in a corner of the window that goes away after a few seconds. Several can be on the
+  screen at once, and `role="status"` makes a screen reader read each one.
+
+## Utilities
+
+A utility is behavior only, with no CSS.
+
+- [ ] **Smooth scroll.** Scroll to an element, or to the top, over a short time, with Animate. It would also serve
+  `href="#id"` links. IE10 has no `scroll-behavior`.
+- [ ] **Lazy load.** Load an image when it comes near the window: `data-src` becomes `src`. IE10 has no
+  `IntersectionObserver`, so it listens to scroll and resize, with `debounce` or `throttle` from the Helpers page.
+- [ ] **Scroll spy.** Mark the link of the section that is in view, for a table of contents. It needs the same scroll
+  listening as lazy load, so the two would share a helper.
+- [ ] **Form validation.** Check the required fields and the patterns before a form is sent, and show a message next to
+  each field, the same in every browser.
+
+## Decided against
+
+- **Custom radio buttons and checkboxes, and a placeholder polyfill.** The old site had a page for each. The only
+  JavaScript was for IE6 and IE7, which had no `:checked` or `:focus`. IE10 has both, and the native `placeholder`, so CSS
+  does the job.
