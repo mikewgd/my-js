@@ -2,7 +2,7 @@
 
 Dependency-free UI components written in TypeScript and compiled to ES5, for browsers back to IE10.
 
-[Documentation and live demos](https://myjs.mikewgd.com) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/mikewgd/my-js/issues)
+[Documentation and live demos](https://myjs.mikewgd.com) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/mikewgd/my-js-clean/issues)
 
 > **Pre-release (`0.x`).** It is not published to npm yet, and the API can still change between `0.x` versions.
 > Every change is in the [changelog](CHANGELOG.md).
@@ -93,7 +93,7 @@ depend on raises the middle number, and a fix raises the last one. The [changelo
 
 ## Feedback
 
-Bugs and ideas: [GitHub issues](https://github.com/mikewgd/my-js/issues).
+Bugs and ideas: [GitHub issues](https://github.com/mikewgd/my-js-clean/issues).
 
 ## License
 

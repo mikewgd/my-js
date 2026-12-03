@@ -6,11 +6,11 @@
   "homepage": "https://myjs.mikewgd.com",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mikewgd/my-js.git",
+    "url": "git+https://github.com/mikewgd/my-js-clean.git",
     "directory": "packages/myjs"
   },
   "bugs": {
-    "url": "https://github.com/mikewgd/my-js/issues"
+    "url": "https://github.com/mikewgd/my-js-clean/issues"
   },
   "license": "MIT",
   "type": "module",

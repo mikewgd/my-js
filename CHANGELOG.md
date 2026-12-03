@@ -63,5 +63,5 @@ Bugs of the old scripts, the main ones:
   made it throw.
 - Ajax: `ajax.xhr` was always `null`, and every request stayed in memory.
 
-[Unreleased]: https://github.com/mikewgd/my-js/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/mikewgd/my-js/releases/tag/v0.1.0
+[Unreleased]: https://github.com/mikewgd/my-js-clean/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/mikewgd/my-js-clean/releases/tag/v0.1.0

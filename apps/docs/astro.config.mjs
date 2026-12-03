@@ -14,7 +14,7 @@ export default defineConfig({
     starlight({
       title: 'myjs',
       description: 'Dependency-free UI components written in TypeScript, compiled to ES5 (IE10+).',
-      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/mikewgd/my-js' }],
+      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/mikewgd/my-js-clean' }],
       customCss: ['./src/styles/demo.css'],
 
       // The live demos run the real built library, so every page loads it. The

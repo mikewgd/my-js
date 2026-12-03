@@ -7,7 +7,7 @@ Documentation, live demos and the API reference: https://myjs.mikewgd.com
 
 > **Pre-release (`0.x`), and not published to npm yet.** Until it is, build it from source (`npm run build:lib` in the
 > repository root) and use the files in `dist/`. The API can still change between `0.x` versions: see the
-> [changelog](https://github.com/mikewgd/my-js/blob/main/CHANGELOG.md).
+> [changelog](https://github.com/mikewgd/my-js-clean/blob/main/CHANGELOG.md).
 
 A **component** has markup or CSS (Modal, Dropdown, Tooltip, Carousel). A **utility** is behavior only (Ajax, Animate,
 Breakpoints).
@@ -63,9 +63,9 @@ been run in a real IE10 yet: the tests run in jsdom and in Chrome.
 
 ## License
 
-[MIT](https://github.com/mikewgd/my-js/blob/main/LICENSE)
+[MIT](https://github.com/mikewgd/my-js-clean/blob/main/LICENSE)
 
 ## Contributing
 
 Source, tests, the build and the documentation site live in the repository:
-https://github.com/mikewgd/my-js
+https://github.com/mikewgd/my-js-clean
