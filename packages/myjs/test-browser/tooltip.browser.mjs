@@ -1,6 +1,6 @@
 // Tooltip in a real browser: where it goes, and whether it fits, which jsdom cannot tell. Runs the BUILT
-// bundle and CSS. The expected values were first measured on the original code in Chrome: see the Tooltip
-// section of MIGRATION.md for what that found (a page that froze, 2 unique ids out of 30, ...).
+// bundle and CSS. The expected values were first measured on the original code in Chrome, which found a page that
+// froze, 2 unique ids out of 30, ...
 
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

@@ -2,7 +2,7 @@
 // <script> tag would, and checks that it defines what it should.
 // This catches wiring mistakes (a missing global.ts, a broken IIFE) that unit
 // tests on the TypeScript source can't. It does NOT prove anything about IE10:
-// jsdom is not IE. See "Testing in IE10" in MIGRATION.md.
+// jsdom is not IE.
 //
 // Usage: node scripts/smoke.mjs   (after `npm run build`)
 

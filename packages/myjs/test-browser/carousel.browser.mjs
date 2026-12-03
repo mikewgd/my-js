@@ -1,7 +1,7 @@
 // Carousel in a real browser: the slides lining up, the transitions, the links and dots, a swipe, the keys. jsdom has
 // neither layout nor transitions, so the unit tests finish every slide by hand. Runs the BUILT bundle and CSS. What the
-// original did wrong was first measured in Chrome: see the Carousel section of MIGRATION.md (callbacks that ran 1 + 2 + 3
-// times, a carousel that locked for ever, autoplay that could not be stopped, ...).
+// original did wrong was first measured in Chrome (callbacks that ran 1 + 2 + 3 times, a carousel that locked for ever,
+// autoplay that could not be stopped, ...).
 
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

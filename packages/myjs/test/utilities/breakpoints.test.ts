@@ -153,7 +153,7 @@ describe('reading the breakpoints', () => {
     expect(switches[switches.length - 1].name).toBe('bp-768');
   });
 
-  // Original behavior, all three. They are in the quirks backlog in MIGRATION.md.
+  // Original behavior, all three, kept on purpose. Change them deliberately, not by accident.
   it('reads em and rem values as pixels (original behavior)', () => {
     addStyles([], '@media (min-width: 50rem) { a { color: red } }');
     const switches = record('switch');

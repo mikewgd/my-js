@@ -255,8 +255,8 @@ describe('destroy', () => {
   });
 
   // Legacy quirk, kept on purpose during the 1:1 port: init() starts by calling
-  // destroy(), so `modal.destroyed` also fires on every init(). Listed in the
-  // quirks backlog in MIGRATION.md. Change it deliberately, not by accident.
+  // destroy(), so `modal.destroyed` also fires on every init(). Change it
+  // deliberately, not by accident.
   it('init() fires modal.destroyed first (legacy behavior)', () => {
     const destroyed = vi.fn();
     document.addEventListener('modal.destroyed', destroyed);
