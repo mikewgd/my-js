@@ -5,11 +5,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## State of the repo
 
 This is a monorepo rewrite of an older Jekyll + gulp site. The rewrite was done on the `rearchitect` branch and merged
-into `main`, the default branch, on 2026-12-01 (PR #15). The port of the old seven scripts is finished. The old code
-was deleted (it is in git: the history of `main` has it, and the tag `legacy-reference`, commit `9d8c8b3`, is the last
-commit that has it). This file has the architecture and the conventions, and `CHANGELOG.md` has what changed from the
-old behavior. `MIGRATION.md`, the record of the port (the decisions, the quirks backlog, the cutover checklist and the
-plans for npm and CI), was deleted on 2026-12-02: `git show 8d90105:MIGRATION.md`.
+into `main`, the default branch, on 2026-12-01. The port of the old seven scripts is finished. The old code was deleted
+(it is in git: the history of `main` has it, and the tag `legacy-reference`, commit `d36866d`, is the last commit that
+has it). This file has the architecture and the conventions, and `CHANGELOG.md` has what changed from the old
+behavior. `MIGRATION.md`, the record of the port (the decisions, the quirks backlog, the cutover checklist and the
+plans for npm and CI), was deleted on 2026-12-02: `git show bd9112a:MIGRATION.md`.
+
+This history was copied from an earlier repository, with the author email addresses and the old image files removed.
+The pull request numbers in its merge commits (`#15` and so on) are from that repository.
 
 ## Commands (repo root; Node >= 22.23.4)
 
