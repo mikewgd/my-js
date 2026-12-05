@@ -1,0 +1,117 @@
+---
+// The files of one component or utility: a link to each script and stylesheet with its size, and the
+// tags that load them. The names and sizes are read from packages/myjs/dist/manifest.json when the site
+// is built, so they cannot drift from the build. Pass the name of the component or utility (the name of
+// its folder in src):
+//
+//   import Files from '../../../components/Files.astro';
+//   <Files name="carousel" />
+//
+// The links are the ones integrations/myjs-assets.mjs serves: scripts at /myjs/js, stylesheets at /myjs/css.
+import { Code } from '@astrojs/starlight/components';
+
+interface Props {
+  name: string;
+}
+
+interface Asset {
+  file: string;
+  min: string;
+  bytes: number;
+  minBytes: number;
+  gzipBytes: number;
+}
+
+interface Entry {
+  global: Asset;
+  css: Asset | null;
+}
+
+interface Manifest {
+  components: Record<string, Entry>;
+  utilities: Record<string, Entry>;
+}
+
+const { name } = Astro.props;
+
+// Vite resolves the glob from this file. It finds nothing until the library has been built.
+const found = import.meta.glob('../../../../packages/myjs/dist/manifest.json', { eager: true, import: 'default' });
+const manifest = Object.values(found)[0] as Manifest | undefined;
+
+if (!manifest && !import.meta.env.DEV) {
+  throw new Error('packages/myjs/dist/manifest.json is missing. Run `npm run build:lib` from the repo root first.');
+}
+
+const entry = manifest && (manifest.components[name] || manifest.utilities[name]);
+
+if (manifest && !entry) {
+  throw new Error(`"${name}" is not a component or utility in dist/manifest.json.`);
+}
+
+// 12660 -> "12.4 kB", the same sum as the table `npm run build:lib` prints (1 kB = 1024 bytes). Under 1 kB it is
+// the bytes, so a small stylesheet does not read "0.5 kB".
+function size(bytes: number): string {
+  return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} kB`;
+}
+
+// "global/carousel.min.js" -> "carousel.min.js"
+function fileName(path: string): string {
+  return path.split('/').pop() as string;
+}
+
+const rows = entry
+  ? [
+      { label: 'Script', folder: '/myjs/js/', asset: entry.global },
+      ...(entry.css ? [{ label: 'Stylesheet', folder: '/myjs/css/', asset: entry.css }] : [])
+    ]
+  : [];
+
+// The tags to load the minified files, with the paths of a typical site (see Getting started)
+const tags = entry
+  ? (entry.css ? [`<link rel="stylesheet" href="css/${fileName(entry.css.min)}">`] : [])
+      .concat(`<script src="js/${fileName(entry.global.min)}"></script>`)
+      .join('\n')
+  : '';
+---
+
+{
+  entry ? (
+    <>
+      <table>
+        <thead>
+          <tr>
+            <th />
+            <th>Plain</th>
+            <th>Minified</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ label, folder, asset }) => (
+            <tr>
+              <th scope="row">{label}</th>
+              <td>
+                <a href={folder + fileName(asset.file)}>{fileName(asset.file)}</a> ({size(asset.bytes)})
+              </td>
+              <td>
+                <a href={folder + fileName(asset.min)}>{fileName(asset.min)}</a> ({size(asset.minBytes)}, {size(asset.gzipBytes)}{' '}
+                gzipped)
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <Code code={tags} lang="html" title="HTML" />
+
+      <p>
+        Each script includes the helpers it needs, so it works on its own, and it can share a page with the scripts of
+        other components. Don't load it together with <code>ml.js</code>, which contains every component (see{' '}
+        <a href="/guides/getting-started/#with-a-script-tag">Getting started</a>).
+      </p>
+    </>
+  ) : (
+    <p>
+      <em>The list of files needs the built library: run <code>npm run build:lib</code>.</em>
+    </p>
+  )
+}

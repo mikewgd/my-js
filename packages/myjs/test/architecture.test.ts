@@ -70,6 +70,15 @@ describe('docs pages', () => {
 
     expect(['.mdx', '.md'].some((ext) => existsSync(join(docs, other, name + ext)))).toBe(false);
   });
+
+  // The page is where a visitor finds the files of one module, so it needs the <Files> list of them
+  // (apps/docs/src/components/Files.astro, which reads the sizes and names from dist/manifest.json).
+  it.each(modules)('$label page lists its own files with <Files>', ({ group, name }) => {
+    const page = join(docs, group, name + '.mdx');
+    const listsFiles = existsSync(page) && readFileSync(page, 'utf8').includes(`<Files name="${name}" />`);
+
+    expect(listsFiles, `${group}/${name}.mdx needs a "Files" section with <Files name="${name}" />`).toBe(true);
+  });
 });
 
 describe('no import-time side effects in core', () => {

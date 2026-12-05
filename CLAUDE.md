@@ -57,8 +57,8 @@ Components and utilities are **discovered**: every `src/components/<name>/` and 
 `index.ts` and `global.ts`, and optionally `<name>.scss`. A **component** has markup or CSS (Modal, Carousel); a
 **utility** is behavior only, with no CSS (Ajax, Breakpoints); a **helper** is a function in `src/core`, with no
 page of its own. Adding a component or utility means no build edit, but it does need one line in `src/index.ts` and a
-docs page at `apps/docs/src/content/docs/<group>/<name>.mdx`, in the folder of its own group
-(`test/architecture.test.ts` fails otherwise). There is no per-module README by design: the guide is the MDX
+docs page at `apps/docs/src/content/docs/<group>/<name>.mdx`, in the folder of its own group, with a Files section
+(`<Files name="<name>" />`) after the demo (`test/architecture.test.ts` fails otherwise). There is no per-module README by design: the guide is the MDX
 page, its Enhancements checklist holds what is not built (a ticked item is built), and the API is generated from TSDoc.
 
 ### Why TypeScript does not emit the JS
@@ -135,7 +135,9 @@ without Chrome).
 Astro Starlight. One MDX page per component in `src/content/docs/components/`, and per utility in
 `src/content/docs/utilities/`; each ends with an Enhancements checklist (`- [ ]` not built, `- [x]` built). Live demos use
 `src/components/Demo.astro` with `src/demos/<name>.{html,js}` imported via `?raw`, so the shown code is
-exactly the code that runs. The API reference is generated at build time by `starlight-typedoc` from the
+exactly the code that runs. A page's Files section (`src/components/Files.astro`) links the page's own scripts and
+stylesheet with their sizes, read from `packages/myjs/dist/manifest.json` at build time, so they cannot drift. The API
+reference is generated at build time by `starlight-typedoc` from the
 library's TSDoc into `src/content/docs/api/` (gitignored). `integrations/myjs-assets.mjs` serves
 `packages/myjs/dist` at `/myjs/js` and `/myjs/css` in dev and copies it into the build; every page loads
 `ml.js`, but **not** the CSS: a page that needs a component's CSS adds `/myjs/css/<name>.css` with a `head`

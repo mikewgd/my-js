@@ -4,6 +4,7 @@ description: Making requests with ease.
 ---
 
 import Demo from '../../../components/Demo.astro';
+import Files from '../../../components/Files.astro';
 import html from '../../../demos/ajax.html?raw';
 import js from '../../../demos/ajax.js?raw';
 
@@ -23,6 +24,10 @@ The GET and JSONP buttons read files from this site (`/demo/user.json` and `/dem
 file cannot answer a real JSONP request, so `jsonp.js` just calls `demoJsonpCallback` and ignores the query
 string it is sent. The POST button sends to [jsonplaceholder.typicode.com](https://jsonplaceholder.typicode.com),
 a public test service, and shows an error if that service is down.
+
+## Files
+
+<Files name="ajax" />
 
 ## Callbacks
 
